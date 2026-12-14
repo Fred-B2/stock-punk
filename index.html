@@ -222,12 +222,12 @@ function plan(k=1){
  let expPrep=0;INTER.forEach(([id])=>{expPrep+=make[id].out-make[id].raw});
  BRUT.forEach(([id,,b])=>{const left=c(id)-use[id];urgent[id]=left<0?ceilTo(-left,b):0;const want=tgt[id]-left;order[id]=want>0?ceilTo(want,b):0});
  const sum=a=>a.reduce((s,[id])=>s+c(id),0);
- const now=sum(FIN)+sum(ACH)+sum(INTER)+sum(BRUT);
+ const att=c('attente'),now=att+sum(FIN)+sum(ACH)+sum(INTER)+sum(BRUT);
  const urgentTot=BRUT.reduce((s,[id])=>s+urgent[id],0);
  const orderTot=[...BRUT,...ACH].reduce((s,[id])=>s+order[id],0);
  const cookTot=FIN.reduce((s,[id])=>s+cook[id],0);
  // après : plats cuisinés, matières utilisées, intermédiaires consommés, commandes reçues
- let after=0;
+ let after=att; // la place des livraisons en attente reste prise
  FIN.forEach(([id])=>after+=c(id)+cook[id]);ACH.forEach(([id])=>after+=c(id)+order[id]);
  BRUT.forEach(([id])=>after+=c(id)-use[id]+order[id]);
  INTER.forEach(([id])=>after+=Math.max(0,c(id)+make[id].out-Math.ceil(need[id]-1e-9)));
@@ -238,7 +238,7 @@ function plan(k=1){
 // ---------- Affichage ----------
 function rowsHTML(){
  const sec=(t,list)=>list.map(([id])=>`<tr><td>${NAME[id]}</td><td class="num" id="tg_${id}"></td><td class="num"><input id="in_${id}" inputmode="numeric" aria-label="Stock actuel ${NAME[id]}" value="${cur[id]??''}"></td><td id="ac_${id}"></td></tr>`).join('');
- $('rows').innerHTML=sec('',ABC([...FIN,...ACH,...INTER,...BRUT]));
+ $('rows').innerHTML=`<tr><td><b>Livraisons en attente</b><br><span class="note">Place réservée par les commandes à livrer</span></td><td class="num">—</td><td class="num"><input id="in_attente" inputmode="numeric" aria-label="Livraisons en attente" value="${cur.attente??''}"></td><td id="ac_attente"></td></tr>`+sec('',ABC([...FIN,...ACH,...INTER,...BRUT]));
  document.querySelectorAll('#rows input').forEach(el=>el.addEventListener('input',()=>{el.value=el.value.replace(/\D/g,'');const id=el.id.slice(3);if(el.value==='')delete cur[id];else cur[id]=+el.value;save(KC,cur);refresh()}));
 }
 // Limite la cuisine et les commandes pour que le stock final reste sous la capacité, tampon compris
@@ -254,10 +254,12 @@ function planCapped(){
 function surplusList(){return ABC([...FIN,...ACH,...INTER,...BRUT]).map(([id])=>[id,+(cur[id]||0)-T.tgt[id]]).filter(([,d])=>d>0)}
 function capMsg(){
  if(!P.capped)return null;
- const sl=surplusList(),st=sl.reduce((a,[,d])=>a+d,0);
+ const sl=surplusList(),st=sl.reduce((a,[,d])=>a+d,0),att=+(cur.attente||0);
  const det=sl.slice().sort((a,b)=>b[1]-a[1]).slice(0,5).map(([id,d])=>`${NAME[id]} +${fmt(d)}`).join(', ');
- if(P.k<0.01)return ['red',`Les surplus (${fmt(st)} unités : ${det}) prennent toute la place : je ne propose ni cuisine ni commande. Écoule d'abord les surplus pour garder ${fmt(T.B)} unités libres pour cuisiner.`];
- return ['amber',`Les surplus (${fmt(st)} unités${det?' : '+det:''}) prennent de la place. Pour ne pas dépasser ${fmt(S.cap)} et garder ${fmt(T.B)} unités libres pour cuisiner, la cuisine et les commandes sont limitées à ${Math.round(P.k*100)} % des objectifs. Le stock ne dépassera ${fmt(S.cap)} à aucun moment, même pendant la cuisine.`];
+ const why=[st>0?`les surplus (${fmt(st)} unités : ${det})`:'',att>0?`les livraisons en attente (${fmt(att)} unités)`:''].filter(Boolean).join(' et ')||'le stock actuel';
+ const Why=why[0].toUpperCase()+why.slice(1);
+ if(P.k<0.01)return ['red',`${Why} prennent toute la place : je ne propose ni cuisine ni commande. Libère de la place pour garder ${fmt(T.B)} unités libres pour cuisiner.`];
+ return ['amber',`${Why} prennent de la place. Pour ne pas dépasser ${fmt(S.cap)} et garder ${fmt(T.B)} unités libres pour cuisiner, la cuisine et les commandes sont limitées à ${Math.round(P.k*100)} % des objectifs. Le stock ne dépassera ${fmt(S.cap)} à aucun moment, même pendant la cuisine.`];
 }
 function act(id,cls,txt){const e=$('ac_'+id);e.className=cls;e.textContent=txt}
 function refresh(){
@@ -269,6 +271,7 @@ function refresh(){
  ACH.forEach(([id])=>{const d=c(id)-tg[id];if(P.order[id])act(id,'s1',`À acheter : ${fmt(P.order[id])}`);else if(d>0)act(id,'s3',`Surplus : ${fmt(d)}`);else act(id,'s2','OK')});
  INTER.forEach(([id])=>{const n=Math.ceil(P.need[id]-1e-9),m=P.make[id];act(id,'s4',n?`Besoin : ${fmt(n)}`+(m.lots?` · ${TR[id].v.toLowerCase()} ${fmt(m.raw)} ${NAME[TR[id].r].toLowerCase()}`:' · déjà en stock'):(c(id)?'À utiliser à la prochaine cuisine':'—'))});
  BRUT.forEach(([id])=>{const left=c(id)-P.use[id],sur=left-tg[id];if(P.urgent[id])act(id,'s1',`À commander : ${fmt(P.order[id])} = ${fmt(P.urgent[id])} pour cuisiner les plats manquants + ${fmt(P.order[id]-P.urgent[id])} pour la réserve`);else if(P.order[id])act(id,'s1',P.use[id]?`À commander : ${fmt(P.order[id])} pour refaire la réserve (la cuisine en utilise ${fmt(P.use[id])})`:`À commander : ${fmt(P.order[id])} pour la réserve`);else if(sur>0)act(id,'s3',`Surplus : ${fmt(sur)}`);else act(id,'s2','OK')});
+ {const a=c('attente');act('attente',a?'s4':'',a?`${fmt(a)} unités mises de côté : déduites de la place disponible`:'—')}
  const fin=[...FIN,...ACH].reduce((s,[id])=>s+c(id),0),free=S.cap-P.now;
  $('kTot').textContent=filled?`${fmt(P.now)} / ${fmt(S.cap)}`:'—';
  $('kFree').textContent=filled?`${fmt(free)} (${fmt(T.B)})`:'—';
