@@ -117,8 +117,8 @@ select{font:16px Inter,sans-serif;min-height:40px;padding:4px 8px;border:1px sol
 <section id="t-plan" hidden>
 <div id="planAlerts"></div>
 <div class="grid2">
-<div><h2>1. À commander</h2><div id="order"></div></div>
-<div><h2>2. À cuisiner</h2><div id="cook"></div></div>
+<div><h2>1. Cuisine et viande crue</h2><div id="cook"></div></div>
+<div><h2>2. Commandes à passer</h2><div id="order"></div></div>
 </div>
 <h2>3. Place pendant la cuisine</h2>
 <div id="space"></div>
@@ -143,6 +143,8 @@ select{font:16px Inter,sans-serif;min-height:40px;padding:4px 8px;border:1px sol
 <label>Capacité totale (unités)<input data-s="cap"></label>
 <label>Jours entre deux sessions de cuisine<input data-s="cycle"></label>
 <label>Marge sur la place tampon (%)<input data-s="marge"></label>
+<label>Viande gardée déjà cuite (%)<input data-s="prepViande"></label>
+<label>Tomates, salade et riz gardés déjà préparés (%)<input data-s="prep"></label>
 <label>Période des ventes (jours)<input data-s="days"></label>
 </div>
 <div>
@@ -169,7 +171,7 @@ const REC={np:{noodle:1,viandecuite:1,tranche:1},nf:{noodle:1,chair:.5,tranche:1
 const TR={tranche:{r:'tomate',i:1,o:6,v:'Découper'},feuille:{r:'salade',i:1,o:6,v:'Découper'},noodle:{r:'riz',i:3,o:6,v:'Cuire'},viandecuite:{r:'viande',i:4,o:4,v:'Cuire'}};
 const MENUS=[['okina','Menu Okina',{croissant:1,cafe:1,ng:2,soda:3}],['tori','Menu Tori',{np:1,nf:1,soda:3}],['pekinois','Menu Pekinois',{nl:1,soda:2}],['anti','Anti-dégoût',{milkshake:3,croissant:2}],['partenaires','Menu Partenaires',{np:3,soda:3}]];
 const B2B=[['np','Noodles au poulet'],['soda','Punk Soda']];
-const DEF={cap:21000,cycle:2,marge:10,days:30,okina:354,tori:938,pekinois:102,anti:49,partenaires:873,b2b_np:12322,b2b_soda:15425};
+const DEF={cap:21000,cycle:2,marge:10,prep:50,prepViande:100,days:30,okina:354,tori:938,pekinois:102,anti:49,partenaires:873,b2b_np:12322,b2b_soda:15425};
 const ABC=l=>[...l].sort((a,b)=>a[1].localeCompare(b[1],'fr',{sensitivity:'base'}));
 const NAME={};[...FIN,...ACH,...INTER,...BRUT].forEach(a=>NAME[a[0]]=a[1]);
 const BATCH={};[...FIN,...ACH,...BRUT].forEach(a=>BATCH[a[0]]=a[2]);
@@ -198,12 +200,14 @@ function targets(){
  const C=Math.max(0,+S.cycle||0),tgt={};
  let R=0,exp=0;
  BRUT.forEach(([id,,b])=>{tgt[id]=rawDay[id]>0?Math.max(b,ceilTo(rawDay[id]*C,b)):0;R+=tgt[id]});
+ INTER.forEach(([id])=>tgt[id]=0);
+ // une partie de la réserve est gardée déjà préparée (viande cuite, tranches, feuilles, noodles)
+ Object.entries(TR).forEach(([id,t])=>{const pc=Math.min(100,Math.max(0,+(t.r==='viande'?S.prepViande:S.prep)||0))/100;const q=floorTo(tgt[t.r]*pc,t.i);tgt[t.r]-=q;tgt[id]=q/t.i*t.o;R+=tgt[id]-q});
  Object.values(TR).forEach(t=>exp+=tgt[t.r]*(t.o-t.i)/t.i);
  const B=Math.ceil(exp*(1+(+S.marge||0)/100));
  const F=(+S.cap||0)-R-B;
  const D=[...FIN,...ACH].reduce((s,[id])=>s+dem[id],0);
  let Fs=0;[...FIN,...ACH].forEach(([id,,b])=>{tgt[id]=F>0&&D>0?floorTo(F*dem[id]/D,b):0;Fs+=tgt[id]});
- INTER.forEach(([id])=>tgt[id]=0);
  const free=(+S.cap||0)-R-Fs;
  T={dem,menuPart,b2bPart,days,rawDay,tgt,R,B,F,Fs,D,free,C,exp};
 }
@@ -212,13 +216,13 @@ function targets(){
 let P;
 function plan(k=1){
  const c=id=>+(cur[id]||0),tgt={};
- Object.keys(T.tgt).forEach(id=>tgt[id]=k>=1?T.tgt[id]:floorTo(T.tgt[id]*k,BATCH[id]||1));
+ Object.keys(T.tgt).forEach(id=>tgt[id]=k>=1?T.tgt[id]:floorTo(T.tgt[id]*k,BATCH[id]||(TR[id]?TR[id].o:1)));
  const cook={},bat={},order={},urgent={},make={},use={};
  FIN.forEach(([id,,b])=>{const d=tgt[id]-c(id);cook[id]=d>0?ceilTo(d,b):0;bat[id]=cook[id]/b});
  ACH.forEach(([id])=>{order[id]=Math.max(0,tgt[id]-c(id))});
  const need={};INTER.forEach(([id])=>need[id]=0);BRUT.forEach(([id])=>use[id]=0);
  FIN.forEach(([f])=>Object.entries(REC[f]).forEach(([k,q])=>{const n=cook[f]*q;if(TR[k])need[k]+=n;else use[k]+=n}));
- INTER.forEach(([id])=>{const t=TR[id],miss=Math.max(0,Math.ceil(need[id]-c(id)-1e-9));const lots=Math.ceil(miss/t.o-1e-9);make[id]={lots,raw:lots*t.i,out:lots*t.o};use[t.r]+=lots*t.i});
+ INTER.forEach(([id])=>{const t=TR[id],miss=Math.max(0,Math.ceil(need[id]+tgt[id]-c(id)-1e-9));const lots=Math.ceil(miss/t.o-1e-9);make[id]={lots,raw:lots*t.i,out:lots*t.o};use[t.r]+=lots*t.i});
  let expPrep=0;INTER.forEach(([id])=>{expPrep+=make[id].out-make[id].raw});
  BRUT.forEach(([id,,b])=>{const left=c(id)-use[id];urgent[id]=left<0?ceilTo(-left,b):0;const want=tgt[id]-left;order[id]=want>0?ceilTo(want,b):0});
  const sum=a=>a.reduce((s,[id])=>s+c(id),0);
@@ -232,7 +236,7 @@ function plan(k=1){
  BRUT.forEach(([id])=>after+=c(id)-use[id]+order[id]);
  INTER.forEach(([id])=>after+=Math.max(0,c(id)+make[id].out-Math.ceil(need[id]-1e-9)));
  const peak=now+urgentTot+expPrep;
- P={cook,bat,order,urgent,make,use,need,now,after,peak,expPrep,urgentTot,orderTot,cookTot,k};
+ P={cook,bat,order,urgent,make,use,need,now,after,peak,expPrep,urgentTot,orderTot,cookTot,k,tgt};
 }
 
 // ---------- Affichage ----------
@@ -269,8 +273,10 @@ function refresh(){
  [...FIN,...ACH,...INTER,...BRUT].forEach(([id])=>$('tg_'+id).textContent=fmt(tg[id]));
  FIN.forEach(([id,,b])=>{const d=c(id)-tg[id];if(P.cook[id])act(id,'s1',`À cuisiner : ${fmt(P.cook[id])} (${fmt(P.bat[id])} fournée${P.bat[id]>1?'s':''})`);else if(d>0)act(id,'s3',`Surplus : ${fmt(d)}`);else act(id,'s2','OK')});
  ACH.forEach(([id])=>{const d=c(id)-tg[id];if(P.order[id])act(id,'s1',`À acheter : ${fmt(P.order[id])}`);else if(d>0)act(id,'s3',`Surplus : ${fmt(d)}`);else act(id,'s2','OK')});
- INTER.forEach(([id])=>{const n=Math.ceil(P.need[id]-1e-9),m=P.make[id];act(id,'s4',n?`Besoin : ${fmt(n)}`+(m.lots?` · ${TR[id].v.toLowerCase()} ${fmt(m.raw)} ${NAME[TR[id].r].toLowerCase()}`:' · déjà en stock'):(c(id)?'À utiliser à la prochaine cuisine':'—'))});
- BRUT.forEach(([id])=>{const left=c(id)-P.use[id],sur=left-tg[id];if(P.urgent[id])act(id,'s1',`À commander : ${fmt(P.order[id])} = ${fmt(P.urgent[id])} pour cuisiner les plats manquants + ${fmt(P.order[id]-P.urgent[id])} pour la réserve`);else if(P.order[id])act(id,'s1',P.use[id]?`À commander : ${fmt(P.order[id])} pour refaire la réserve (la cuisine en utilise ${fmt(P.use[id])})`:`À commander : ${fmt(P.order[id])} pour la réserve`);else if(sur>0)act(id,'s3',`Surplus : ${fmt(sur)}`);else act(id,'s2','OK')});
+ INTER.forEach(([id])=>{const n=Math.ceil(P.need[id]-1e-9),m=P.make[id],t=TR[id],sur=c(id)-n-tg[id];
+  if(m.lots)act(id,'s1',`À préparer : ${fmt(m.out)} (${t.v.toLowerCase()} ${fmt(m.raw)} ${NAME[t.r].toLowerCase()})`+(n?` · ${fmt(n)} pour la cuisine`:'')+(P.tgt[id]?` · ${fmt(P.tgt[id])} pour la réserve`:''));
+  else if(sur>0)act(id,'s3',`Surplus : ${fmt(sur)}`);else act(id,'s2','OK')});
+ BRUT.forEach(([id])=>{const left=c(id)-P.use[id],sur=left-tg[id],V=id==='viande'?'À récupérer':'À commander';if(P.urgent[id])act(id,'s1',`${V} : ${fmt(P.order[id])} = ${fmt(P.urgent[id])} pour cuisiner + ${fmt(P.order[id]-P.urgent[id])} pour la réserve`);else if(P.order[id])act(id,'s1',P.use[id]?`${V} : ${fmt(P.order[id])} pour refaire la réserve (la cuisine en utilise ${fmt(P.use[id])})`:`${V} : ${fmt(P.order[id])} pour la réserve`);else if(sur>0)act(id,'s3',`Surplus : ${fmt(sur)}`);else act(id,'s2','OK')});
  {const a=c('attente');act('attente',a?'s4':'',a?`${fmt(a)} unités mises de côté : déduites de la place disponible`:'—')}
  const fin=[...FIN,...ACH].reduce((s,[id])=>s+c(id),0),free=S.cap-P.now;
  $('kTot').textContent=filled?`${fmt(P.now)} / ${fmt(S.cap)}`:'—';
@@ -292,25 +298,30 @@ function refresh(){
 }
 function renderPlan(filled){
  const cm=filled&&capMsg();$('planAlerts').innerHTML=cm?`<p class="alert" style="color:var(--${cm[0]})">${cm[1]}</p>`:'';
- const o=[...BRUT,...ACH].filter(([id])=>P.order[id]);
- const urg=BRUT.filter(([id])=>P.urgent[id]);
+ const BR2=BRUT.filter(([id])=>id!=='viande');
+ const o=[...BR2,...ACH].filter(([id])=>P.order[id]);
+ const urg=BR2.filter(([id])=>P.urgent[id]);
+ const urgT=urg.reduce((a,[id])=>a+P.urgent[id],0),oT=o.reduce((a,[id])=>a+P.order[id],0);
+ const li=(n,txt)=>`<li><b>${fmt(n)}</b> ${txt}</li>`;
  let h='';
  if(!filled)h='<p class="note">Saisis d\'abord ton stock dans « Mon stock ».</p>';
  else if(!o.length)h='<p class="s2">Rien à commander.</p>';
  else{
   const rest=o.filter(([id])=>P.order[id]-(P.urgent[id]||0)>0);
-  if(urg.length)h+=`<h3>A. Avant de cuisiner</h3><p class="note">Ce qui manque pour cuisiner les plats prêts jusqu'à leur objectif.</p><ul>${urg.map(([id])=>`<li><b>${fmt(P.urgent[id])}</b> ${NAME[id]}</li>`).join('')}</ul>`;
-  if(rest.length)h+=`<h3>${urg.length?'B. ':''}Après la cuisine, pour la réserve</h3><p class="note">Pour remettre les matières premières et les produits achetés à leur objectif.</p><ul>${rest.map(([id])=>`<li><b>${fmt(P.order[id]-(P.urgent[id]||0))}</b> ${NAME[id]}</li>`).join('')}</ul>`;
-  h+=`<p class="note">Total à commander : ${fmt(P.orderTot)} unités${urg.length?` (${fmt(P.urgentTot)} avant la cuisine, ${fmt(P.orderTot-P.urgentTot)} après)`:''}. Passe la commande de réserve <b>après</b> la cuisine, pour garder la place libre pendant que tu cuisines.</p>`;
+  if(urg.length)h+=`<h3>A. Avant de cuisiner</h3><p class="note">Ce qui manque pour cuisiner les plats prêts.</p><ul>${urg.map(([id])=>li(P.urgent[id],NAME[id])).join('')}</ul>`;
+  if(rest.length)h+=`<h3>${urg.length?'B. ':''}Après la cuisine, pour la réserve</h3><p class="note">Pour remettre les matières premières et les produits achetés à leur objectif.</p><ul>${rest.map(([id])=>li(P.order[id]-(P.urgent[id]||0),NAME[id])).join('')}</ul>`;
+  h+=`<p class="note">Total à commander : ${fmt(oT)} unités${urg.length?` (${fmt(urgT)} avant la cuisine, ${fmt(oT-urgT)} après)`:''}. Passe la commande de réserve <b>après</b> la cuisine, pour garder la place libre pendant que tu cuisines.</p>`;
  }
  $('order').innerHTML=h;
  const prep=INTER.filter(([id])=>P.make[id].lots),cooks=FIN.filter(([id])=>P.cook[id]);
+ const vO=P.order.viande||0,vU=P.urgent.viande||0;
  let k='';
  if(!filled)k='<p class="note">Saisis d\'abord ton stock dans « Mon stock ».</p>';
- else if(!cooks.length)k='<p class="s2">Rien à cuisiner : les plats prêts sont au niveau.</p>';
+ else if(!cooks.length&&!prep.length&&!vO)k='<p class="s2">Rien à cuisiner : les plats prêts et les préparations sont au niveau.</p>';
  else{
-  if(prep.length)k+=`<h3>Préparer les intermédiaires</h3><ul>${prep.map(([id])=>{const m=P.make[id],t=TR[id];return`<li>${t.v} <b>${fmt(m.raw)}</b> ${NAME[t.r].toLowerCase()} → ${fmt(m.out)} ${NAME[id].toLowerCase()} (${fmt(m.lots)} lot${m.lots>1?'s':''})</li>`}).join('')}</ul>`;
-  k+=`<h3>Cuisiner</h3><ul>${cooks.map(([id])=>`<li><b>${fmt(P.bat[id])}</b> fournée${P.bat[id]>1?'s':''} de ${NAME[id]} → ${fmt(P.cook[id])}</li>`).join('')}</ul>`;
+  if(vO)k+=`<h3>Viande crue à récupérer</h3><ul>${vU?li(vU,'avant de cuisiner'):''}${vO-vU?li(vO-vU,'après la cuisine, pour la réserve'):''}</ul><p class="note">Total : ${fmt(vO)} viandes crues, récupérées par les employés (pas de commande).</p>`;
+  if(prep.length)k+=`<h3>Préparer</h3><ul>${prep.map(([id])=>{const m=P.make[id],t=TR[id],n=Math.ceil(P.need[id]-1e-9);return`<li>${t.v} <b>${fmt(m.raw)}</b> ${NAME[t.r].toLowerCase()} → ${fmt(m.out)} ${NAME[id].toLowerCase()}${P.tgt[id]?` <span class="note">(dont ${fmt(Math.min(m.out,P.tgt[id]))} gardés en réserve)</span>`:''}</li>`}).join('')}</ul>`;
+  if(cooks.length)k+=`<h3>Cuisiner</h3><ul>${cooks.map(([id])=>`<li><b>${fmt(P.bat[id])}</b> fournée${P.bat[id]>1?'s':''} de ${NAME[id]} → ${fmt(P.cook[id])}</li>`).join('')}</ul>`;
  }
  $('cook').innerHTML=k;
  let s='';
@@ -319,7 +330,7 @@ function renderPlan(filled){
   s=`<div class="kpis"><div class="kpi"><span>Maintenant</span><b class="big">${fmt(P.now)}</b></div><div class="kpi"><span>Pic si tu prépares tout d'abord</span><b class="big" style="color:var(--${ok?'green':'red'})">${fmt(P.peak)}</b></div><div class="kpi"><span>Après cuisine et commande</span><b class="big">${fmt(P.after)}</b></div><div class="kpi"><span>Place libre à la fin</span><b class="big">${fmt(S.cap-P.after)}</b></div></div>`;
   s+=ok?`<p class="note">Même en préparant tous les intermédiaires d'un coup, le stock reste sous ${fmt(S.cap)}.</p>`
    :`<p class="alert" style="color:var(--red)">Si tu découpes et cuis tout d'abord, tu dépasses de ${fmt(P.peak-S.cap)} unités. Travaille fournée par fournée : découpe une tomate, cuis 3 riz et 4 viandes, puis fais les noodles tout de suite, et recommence.</p>`;
-  s+=`<p class="note">Ordre conseillé : 1) commande seulement l'urgence s'il y en a ; 2) cuisine ; 3) passe la commande de réserve.</p>`;
+  s+=`<p class="note">Ordre conseillé : 1) récupère la viande et commande seulement ce qui manque pour cuisiner ; 2) cuisine et prépare la réserve ; 3) passe la commande de réserve.</p>`;
  }
  $('space').innerHTML=s;
 }
@@ -327,7 +338,7 @@ function renderObj(){
  const t=T;
  $('objSum').innerHTML=`<div class="kpis"><div class="kpi"><span>Plats prêts</span><b class="big">${fmt(t.Fs)}</b></div><div class="kpi"><span>Matières premières</span><b class="big">${fmt(t.R)}</b></div><div class="kpi"><span>Place libre (tampon)</span><b class="big">${fmt(t.free)}</b></div><div class="kpi"><span>Autonomie totale</span><b class="big">≈ ${f1(t.D?t.Fs/t.D+t.C:0)} j</b></div></div>`;
  $('objFin').innerHTML=[...FIN,...ACH].map(([id])=>`<tr><td>${NAME[id]}</td><td class="num">${fmt(t.dem[id]*t.days)}</td><td class="num">${fmt(t.menuPart[id])}</td><td class="num">${fmt(t.b2bPart[id])}</td><td class="num">${f1(t.dem[id])}</td><td class="num"><b>${fmt(t.tgt[id])}</b></td><td class="num">${t.dem[id]?f1(t.tgt[id]/t.dem[id]):'—'}</td></tr>`).join('');
- $('objRaw').innerHTML=BRUT.map(([id,,b])=>{const tr=Object.values(TR).find(x=>x.r===id);return`<tr><td>${NAME[id]}</td><td class="num">${f1(t.rawDay[id])}</td><td class="num"><b>${fmt(t.tgt[id])}</b></td><td class="num">${tr?`${tr.i} → ${tr.o}`:(b>1?`${b} → ${b}`:'—')}</td><td>${[...(USES[id]||[])].join(', ')}</td></tr>`}).join('');
+ $('objRaw').innerHTML=BRUT.map(([id,,b])=>{const tr=Object.values(TR).find(x=>x.r===id);return`<tr><td>${NAME[id]}</td><td class="num">${f1(t.rawDay[id])}</td><td class="num"><b>${fmt(t.tgt[id])}</b></td><td class="num">${tr?`${tr.i} → ${tr.o}`:(b>1?`${b} → ${b}`:'—')}</td><td>${[...(USES[id]||[])].join(', ')}</td></tr>`}).join('')+INTER.map(([id])=>{const t=TR[id];return`<tr><td>${NAME[id]} <span class="note">(préparé)</span></td><td class="num">—</td><td class="num"><b>${fmt(T.tgt[id])}</b></td><td class="num">${t.i} → ${t.o}</td><td>Réserve déjà prête (= ${fmt(T.tgt[id]/t.o*t.i)} ${NAME[t.r].toLowerCase()})</td></tr>`}).join('');
  const b2b=(t.b2bPart.np+t.b2bPart.soda),tot=t.D*t.days;
  $('insights').innerHTML=[
   `Les livraisons entreprises représentent <b>${Math.round(b2b/tot*100)} %</b> de tout ce qui sort : ${fmt(t.b2bPart.np)} noodles au poulet et ${fmt(t.b2bPart.soda)} sodas sur la période.`,
@@ -349,14 +360,14 @@ $('goPlan').addEventListener('click',()=>tab('plan'));
 $('reset').addEventListener('click',()=>{cur={};save(KC,cur);document.querySelectorAll('#rows input').forEach(e=>e.value='');refresh()});
 $('defaults').addEventListener('click',()=>{S={...DEF};save(KS,S);setHTML();refresh()});
 $('copy').addEventListener('click',async()=>{
- const txt=['À COMMANDER',$('order').innerText,'','À CUISINER',$('cook').innerText].join('\n');
+ const txt=['CUISINE ET VIANDE CRUE',$('cook').innerText,'','COMMANDES À PASSER',$('order').innerText].join('\n');
  try{await navigator.clipboard.writeText(txt);$('copied').textContent='Plan copié.'}catch(e){$('copied').textContent='Copie impossible ici.'}
 });
 
 // ---------- Niveaux ----------
 const KT='punk-seuils-v1';
 let TH={mode:'pct',o:50,r:25,items:{},...load(KT)};
-const LVL=ABC([...FIN,...ACH,...BRUT]),LV=[['',LVL]];
+const LVL0=ABC([...FIN,...ACH,...INTER,...BRUT]),LV=[['',LVL0]];let LVL=LVL0;
 function level(id){
  const t=T.tgt[id],v=+(cur[id]||0),it=TH.items[id]||{};
  const pc=t?v/t*100:0;
@@ -369,14 +380,15 @@ function level(id){
 function renderBars(){
  const filled=Object.keys(cur).length>0;
  $('nivNote').textContent=filled?'Niveaux calculés à partir de l\'onglet « Mon stock ». Les traits verticaux marquent les seuils orange et rouge.':'Saisis ton stock dans « Mon stock » pour remplir les barres.';
- $('bars').innerHTML=LV.map(([h,list])=>list.map(([id])=>{const L=level(id);const w=Math.min(100,L.pc);const mk=x=>L.t?`<span style="position:absolute;left:${Math.min(100,x/L.t*100)}%;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.35"></span>`:'';
+ LVL=LVL0.filter(([id])=>T.tgt[id]>0);
+ $('bars').innerHTML=[['',LVL]].map(([h,list])=>list.map(([id])=>{const L=level(id);const w=Math.min(100,L.pc);const mk=x=>L.t?`<span style="position:absolute;left:${Math.min(100,x/L.t*100)}%;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.35"></span>`:'';
   return`<div class="lv"><span>${NAME[id]}</span><div style="position:relative"><div class="tr" role="progressbar" aria-label="${NAME[id]}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(L.pc)}"><div class="fl" style="width:${w}%;background:var(--${L.st})"></div></div>${mk(L.oU)}${mk(L.rU)}</div><span class="pc"><b style="color:var(--${L.st})">${Math.round(L.pc)} %</b> · ${fmt(L.v)} / ${fmt(L.t)}</span></div>`}).join('')).join('');
 }
 function seuilsHTML(){
  $('sMode').value=TH.mode;$('sO').value=TH.o;$('sR').value=TH.r;
  $('sU').hidden=TH.mode!=='u';
  $('sPctTxt').textContent=`orange ${TH.o} %, rouge ${TH.r} %`;
- $('sRows').innerHTML=LV.map(([h,list])=>list.map(([id])=>{const it=TH.items[id]||{};return`<tr><td>${NAME[id]}</td><td class="num">${fmt(T.tgt[id])}</td><td class="num"><input data-th="${id}:o" inputmode="numeric" value="${it.o??''}" placeholder="${fmt(T.tgt[id]*TH.o/100)}" aria-label="Seuil orange ${NAME[id]}"></td><td class="num"><input data-th="${id}:r" inputmode="numeric" value="${it.r??''}" placeholder="${fmt(T.tgt[id]*TH.r/100)}" aria-label="Seuil rouge ${NAME[id]}"></td></tr>`}).join('')).join('');
+ $('sRows').innerHTML=[['',LVL0.filter(([id])=>T.tgt[id]>0)]].map(([h,list])=>list.map(([id])=>{const it=TH.items[id]||{};return`<tr><td>${NAME[id]}</td><td class="num">${fmt(T.tgt[id])}</td><td class="num"><input data-th="${id}:o" inputmode="numeric" value="${it.o??''}" placeholder="${fmt(T.tgt[id]*TH.o/100)}" aria-label="Seuil orange ${NAME[id]}"></td><td class="num"><input data-th="${id}:r" inputmode="numeric" value="${it.r??''}" placeholder="${fmt(T.tgt[id]*TH.r/100)}" aria-label="Seuil rouge ${NAME[id]}"></td></tr>`}).join('')).join('');
  document.querySelectorAll('[data-th]').forEach(el=>el.addEventListener('input',()=>{el.value=el.value.replace(/\D/g,'');const[id,k]=el.dataset.th.split(':');TH.items[id]=TH.items[id]||{};if(el.value==='')delete TH.items[id][k];else TH.items[id][k]=+el.value;save(KT,TH);renderBars()}));
 }
 $('seuilsBtn').addEventListener('click',()=>{const p=$('seuils');p.hidden=!p.hidden;$('seuilsBtn').setAttribute('aria-expanded',!p.hidden);if(!p.hidden)seuilsHTML()});
@@ -396,7 +408,7 @@ $('png').addEventListener('click',async()=>{
  const tot=P.now,free=S.cap-tot;
  g.textAlign='right';g.font='600 40px "Space Grotesk",Inter,sans-serif';g.fillText(`${fmt(tot)} / ${fmt(S.cap)}`,W-64,62);
  g.font='400 26px Inter,sans-serif';g.fillText(`Place libre : ${fmt(free)} (tampon visé ${fmt(T.B)})`,W-64,118);g.textAlign='left';
- const half=Math.ceil(LVL.length/2),cols=[[64,['',LVL.slice(0,half)]],[1000,['',LVL.slice(half)]]],cw=856,top=150,rh=86;
+ const half=Math.ceil(LVL.length/2),cols=[[64,['',LVL.slice(0,half)]],[1000,['',LVL.slice(half)]]],cw=856,top=150,rh=Math.min(86,Math.floor((H-150-110)/half));
  const col={green:C.green,amber:C.amber,red:C.red,blue:C.blue};
  const counts={green:0,amber:0,red:0,blue:0};
  cols.forEach(([x,[h,list]])=>{
