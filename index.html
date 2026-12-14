@@ -210,8 +210,9 @@ function targets(){
 
 // ---------- Plan à partir du stock actuel ----------
 let P;
-function plan(){
- const c=id=>+(cur[id]||0),tgt=T.tgt;
+function plan(k=1){
+ const c=id=>+(cur[id]||0),tgt={};
+ Object.keys(T.tgt).forEach(id=>tgt[id]=k>=1?T.tgt[id]:floorTo(T.tgt[id]*k,BATCH[id]||1));
  const cook={},bat={},order={},urgent={},make={},use={};
  FIN.forEach(([id,,b])=>{const d=tgt[id]-c(id);cook[id]=d>0?ceilTo(d,b):0;bat[id]=cook[id]/b});
  ACH.forEach(([id])=>{order[id]=Math.max(0,tgt[id]-c(id))});
@@ -231,7 +232,7 @@ function plan(){
  BRUT.forEach(([id])=>after+=c(id)-use[id]+order[id]);
  INTER.forEach(([id])=>after+=Math.max(0,c(id)+make[id].out-Math.ceil(need[id]-1e-9)));
  const peak=now+urgentTot+expPrep;
- P={cook,bat,order,urgent,make,use,need,now,after,peak,expPrep,urgentTot,orderTot,cookTot};
+ P={cook,bat,order,urgent,make,use,need,now,after,peak,expPrep,urgentTot,orderTot,cookTot,k};
 }
 
 // ---------- Affichage ----------
@@ -240,9 +241,27 @@ function rowsHTML(){
  $('rows').innerHTML=sec('',ABC([...FIN,...ACH,...INTER,...BRUT]));
  document.querySelectorAll('#rows input').forEach(el=>el.addEventListener('input',()=>{el.value=el.value.replace(/\D/g,'');const id=el.id.slice(3);if(el.value==='')delete cur[id];else cur[id]=+el.value;save(KC,cur);refresh()}));
 }
+// Limite la cuisine et les commandes pour que le stock final reste sous la capacité, tampon compris
+function planCapped(){
+ const lim=(+S.cap||0)-T.B;
+ plan(1);P.lim=lim;
+ const ok=()=>P.after<=lim&&P.peak<=(+S.cap||0);
+ if(ok())return;
+ let lo=0,hi=1;
+ for(let i=0;i<30;i++){const m=(lo+hi)/2;plan(m);if(ok())lo=m;else hi=m}
+ plan(lo);P.lim=lim;P.capped=true;
+}
+function surplusList(){return ABC([...FIN,...ACH,...INTER,...BRUT]).map(([id])=>[id,+(cur[id]||0)-T.tgt[id]]).filter(([,d])=>d>0)}
+function capMsg(){
+ if(!P.capped)return null;
+ const sl=surplusList(),st=sl.reduce((a,[,d])=>a+d,0);
+ const det=sl.slice().sort((a,b)=>b[1]-a[1]).slice(0,5).map(([id,d])=>`${NAME[id]} +${fmt(d)}`).join(', ');
+ if(P.k<0.01)return ['red',`Les surplus (${fmt(st)} unités : ${det}) prennent toute la place : je ne propose ni cuisine ni commande. Écoule d'abord les surplus pour garder ${fmt(T.B)} unités libres pour cuisiner.`];
+ return ['amber',`Les surplus (${fmt(st)} unités${det?' : '+det:''}) prennent de la place. Pour ne pas dépasser ${fmt(S.cap)} et garder ${fmt(T.B)} unités libres pour cuisiner, la cuisine et les commandes sont limitées à ${Math.round(P.k*100)} % des objectifs. Le stock ne dépassera ${fmt(S.cap)} à aucun moment, même pendant la cuisine.`];
+}
 function act(id,cls,txt){const e=$('ac_'+id);e.className=cls;e.textContent=txt}
 function refresh(){
- targets();plan();
+ targets();planCapped();
  const tg=T.tgt,c=id=>+(cur[id]||0),filled=Object.keys(cur).length>0;
  $('sub').textContent=`Capacité ${fmt(S.cap)} unités · cuisine tous les ${S.cycle} jour(s) · ${fmt(T.D)} plats consommés par jour`;
  [...FIN,...ACH,...INTER,...BRUT].forEach(([id])=>$('tg_'+id).textContent=fmt(tg[id]));
@@ -256,7 +275,7 @@ function refresh(){
  $('kFin').textContent=filled?fmt(fin):'—';
  const days=Math.min(...[...FIN,...ACH].filter(([id])=>T.dem[id]>0).map(([id])=>c(id)/T.dem[id]));
  $('kDays').textContent=filled?`${f1(days)} j`:'—';
- const al=[];
+ const al=[];const cm=filled&&capMsg();if(cm)al.push(cm);
  if(T.F<=0)al.push(['red','Réglages impossibles : les matières premières et le tampon prennent toute la place. Réduis les jours entre deux sessions de cuisine.']);
  if(!filled)al.push(['blue','Saisis ton stock actuel pour savoir quoi cuisiner et quoi commander.']);
  else{
@@ -269,6 +288,7 @@ function refresh(){
  renderPlan(filled);renderObj();if(typeof renderBars==='function')renderBars();
 }
 function renderPlan(filled){
+ const cm=filled&&capMsg();$('planAlerts').innerHTML=cm?`<p class="alert" style="color:var(--${cm[0]})">${cm[1]}</p>`:'';
  const o=[...BRUT,...ACH].filter(([id])=>P.order[id]);
  const urg=BRUT.filter(([id])=>P.urgent[id]);
  let h='';
@@ -296,7 +316,7 @@ function renderPlan(filled){
   s=`<div class="kpis"><div class="kpi"><span>Maintenant</span><b class="big">${fmt(P.now)}</b></div><div class="kpi"><span>Pic si tu prépares tout d'abord</span><b class="big" style="color:var(--${ok?'green':'red'})">${fmt(P.peak)}</b></div><div class="kpi"><span>Après cuisine et commande</span><b class="big">${fmt(P.after)}</b></div><div class="kpi"><span>Place libre à la fin</span><b class="big">${fmt(S.cap-P.after)}</b></div></div>`;
   s+=ok?`<p class="note">Même en préparant tous les intermédiaires d'un coup, le stock reste sous ${fmt(S.cap)}.</p>`
    :`<p class="alert" style="color:var(--red)">Si tu découpes et cuis tout d'abord, tu dépasses de ${fmt(P.peak-S.cap)} unités. Travaille fournée par fournée : découpe une tomate, cuis 3 riz et 4 viandes, puis fais les noodles tout de suite, et recommence.</p>`;
-  s+=`<p class="note">Ordre conseillé : 1) commande seulement l'urgence s'il y en a ; 2) cuisine ; 3) passe la commande de réassort.</p>`;
+  s+=`<p class="note">Ordre conseillé : 1) commande seulement l'urgence s'il y en a ; 2) cuisine ; 3) passe la commande de réserve.</p>`;
  }
  $('space').innerHTML=s;
 }
