@@ -117,8 +117,8 @@ select{font:16px Inter,sans-serif;min-height:40px;padding:4px 8px;border:1px sol
 <section id="t-plan" hidden>
 <div id="planAlerts"></div>
 <div class="grid2">
-<div><h2>1. Cuisine et viande crue</h2><div id="cook"></div></div>
-<div><h2>2. Commandes à passer</h2><div id="order"></div></div>
+<div><h2>1. À produire / aller chercher</h2><div id="cook"></div></div>
+<div><h2>2. À commander</h2><div id="order"></div></div>
 </div>
 <h2>3. Place pendant la cuisine</h2>
 <div id="space"></div>
@@ -298,31 +298,28 @@ function refresh(){
 }
 function renderPlan(filled){
  const cm=filled&&capMsg();$('planAlerts').innerHTML=cm?`<p class="alert" style="color:var(--${cm[0]})">${cm[1]}</p>`:'';
- const BR2=BRUT.filter(([id])=>id!=='viande');
- const o=[...BR2,...ACH].filter(([id])=>P.order[id]);
- const urg=BR2.filter(([id])=>P.urgent[id]);
- const urgT=urg.reduce((a,[id])=>a+P.urgent[id],0),oT=o.reduce((a,[id])=>a+P.order[id],0);
- const li=(n,txt)=>`<li><b>${fmt(n)}</b> ${txt}</li>`;
+ const ORD=['tomate','salade','riz','cafe','croissant','milkshake','chair','algue','gobelet','mais','oeuf','gibier'].filter(id=>P.order[id]);
+ const tbl=(head,rows)=>`<div class="scroll"><table><thead><tr>${head.map((h,n)=>`<th${n?' class="num"':''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+ const td=v=>`<td class="num">${v?fmt(v):'—'}</td>`;
  let h='';
  if(!filled)h='<p class="note">Saisis d\'abord ton stock dans « Mon stock ».</p>';
- else if(!o.length)h='<p class="s2">Rien à commander.</p>';
+ else if(!ORD.length)h='<p class="s2">Rien à commander.</p>';
  else{
-  const rest=o.filter(([id])=>P.order[id]-(P.urgent[id]||0)>0);
-  if(urg.length)h+=`<h3>A. Avant de cuisiner</h3><p class="note">Ce qui manque pour cuisiner les plats prêts.</p><ul>${urg.map(([id])=>li(P.urgent[id],NAME[id])).join('')}</ul>`;
-  if(rest.length)h+=`<h3>${urg.length?'B. ':''}Après la cuisine, pour la réserve</h3><p class="note">Pour remettre les matières premières et les produits achetés à leur objectif.</p><ul>${rest.map(([id])=>li(P.order[id]-(P.urgent[id]||0),NAME[id])).join('')}</ul>`;
-  h+=`<p class="note">Total à commander : ${fmt(oT)} unités${urg.length?` (${fmt(urgT)} avant la cuisine, ${fmt(oT-urgT)} après)`:''}. Passe la commande de réserve <b>après</b> la cuisine, pour garder la place libre pendant que tu cuisines.</p>`;
+  let tU=0,tT=0;
+  const rows=ORD.map(id=>{const u=P.urgent[id]||0,t=P.order[id];tU+=u;tT+=t;return`<tr><td>${NAME[id]}</td>${td(u)}${td(t-u)}<td class="num"><b>${fmt(t)}</b></td></tr>`});
+  rows.push(`<tr><td><b>Total</b></td>${td(tU)}${td(tT-tU)}<td class="num"><b>${fmt(tT)}</b></td></tr>`);
+  h=tbl(['Article','Avant de cuisiner','Pour la réserve','Total'],rows)+`<p class="note">« Avant de cuisiner » : ce qui manque pour la session. « Pour la réserve » : à commander <b>après</b> la cuisine, pour garder la place libre pendant que tu cuisines.</p>`;
  }
  $('order').innerHTML=h;
- const prep=INTER.filter(([id])=>P.make[id].lots),cooks=FIN.filter(([id])=>P.cook[id]);
  const vO=P.order.viande||0,vU=P.urgent.viande||0;
+ const prows=[];
+ if(vO)prows.push(`<tr><td>Viande crue</td><td class="num"><b>${fmt(vO)}</b></td><td>Aller chercher à l'entrepôt${vU&&vO-vU?` (${fmt(vU)} avant de cuisiner, ${fmt(vO-vU)} pour la réserve)`:''}</td></tr>`);
+ ['viandecuite','noodle','tranche','feuille'].forEach(id=>{const m=P.make[id],t=TR[id];if(m.lots)prows.push(`<tr><td>${NAME[id]}</td><td class="num"><b>${fmt(m.out)}</b></td><td>${t.v} ${fmt(m.raw)} ${NAME[t.r].toLowerCase()}${P.tgt[id]?` · dont ${fmt(Math.min(m.out,P.tgt[id]))} gardés en réserve`:''}</td></tr>`)});
+ FIN.forEach(([id])=>{if(P.cook[id])prows.push(`<tr><td>${NAME[id]}</td><td class="num"><b>${fmt(P.cook[id])}</b></td><td>${fmt(P.bat[id])} fournée${P.bat[id]>1?'s':''}${id==='soda'?` (${fmt(P.cook[id])} gobelets)`:''}</td></tr>`)});
  let k='';
  if(!filled)k='<p class="note">Saisis d\'abord ton stock dans « Mon stock ».</p>';
- else if(!cooks.length&&!prep.length&&!vO)k='<p class="s2">Rien à cuisiner : les plats prêts et les préparations sont au niveau.</p>';
- else{
-  if(vO)k+=`<h3>Viande crue à récupérer</h3><ul>${vU?li(vU,'avant de cuisiner'):''}${vO-vU?li(vO-vU,'après la cuisine, pour la réserve'):''}</ul><p class="note">Total : ${fmt(vO)} viandes crues, récupérées par les employés (pas de commande).</p>`;
-  if(prep.length)k+=`<h3>Préparer</h3><ul>${prep.map(([id])=>{const m=P.make[id],t=TR[id],n=Math.ceil(P.need[id]-1e-9);return`<li>${t.v} <b>${fmt(m.raw)}</b> ${NAME[t.r].toLowerCase()} → ${fmt(m.out)} ${NAME[id].toLowerCase()}${P.tgt[id]?` <span class="note">(dont ${fmt(Math.min(m.out,P.tgt[id]))} gardés en réserve)</span>`:''}</li>`}).join('')}</ul>`;
-  if(cooks.length)k+=`<h3>Cuisiner</h3><ul>${cooks.map(([id])=>`<li><b>${fmt(P.bat[id])}</b> fournée${P.bat[id]>1?'s':''} de ${NAME[id]} → ${fmt(P.cook[id])}</li>`).join('')}</ul>`;
- }
+ else if(!prows.length)k='<p class="s2">Rien à produire : les plats prêts et les préparations sont au niveau.</p>';
+ else k=tbl(['Article','Quantité','Comment'],prows)+'<p class="note">Dans l\'ordre : va chercher la viande crue, prépare la viande cuite, les noodles et les tranches, puis cuisine les plats.</p>';
  $('cook').innerHTML=k;
  let s='';
  if(filled){
@@ -360,7 +357,7 @@ $('goPlan').addEventListener('click',()=>tab('plan'));
 $('reset').addEventListener('click',()=>{cur={};save(KC,cur);document.querySelectorAll('#rows input').forEach(e=>e.value='');refresh()});
 $('defaults').addEventListener('click',()=>{S={...DEF};save(KS,S);setHTML();refresh()});
 $('copy').addEventListener('click',async()=>{
- const txt=['CUISINE ET VIANDE CRUE',$('cook').innerText,'','COMMANDES À PASSER',$('order').innerText].join('\n');
+ const txt=['À PRODUIRE / ALLER CHERCHER',$('cook').innerText,'','À COMMANDER',$('order').innerText].join('\n');
  try{await navigator.clipboard.writeText(txt);$('copied').textContent='Plan copié.'}catch(e){$('copied').textContent='Copie impossible ici.'}
 });
 
