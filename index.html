@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gestion du stock</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#111,#eef0f6);--zone:light-dark(#eef2ff,#141a30);--line:light-dark(#d7dcec,#262e4a);--co:#1240e0;--red:light-dark(#c62828,#ff7b7b);--blue:light-dark(#1240e0,#8aa6ff);--green:light-dark(#1b7f3b,#6fdc93);--amber:light-dark(#b45f00,#ffb65c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600}
+.wrap{max-width:1000px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--co);color:#fff;padding:18px 0}
+header h1{margin:0;font-size:clamp(26px,4vw,40px);line-height:1.05}
+header p{margin:6px 0 0;opacity:.9;font-size:15px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border-bottom:1px solid var(--line)}
+.kpi{background:var(--zone);padding:12px 16px}
+.kpi span{display:block;font-size:13px}
+.kpi .big{font-size:28px;line-height:1.1}
+#alert{margin:0;padding:10px 16px;font-weight:600;font-size:15px}
+</style>
+<header><div class="wrap">
+<h1>Gestion du stock</h1>
+<p>Objectif 21 000 unités · cuisiner quand les plats prêts passent sous 12 309</p>
+</div></header>
+<section class="kpis">
+<div class="kpi"><span>Stock actuel / 21 000</span><b class="big" id="kTot">—</b></div>
+<div class="kpi"><span>Plats prêts</span><b class="big" id="kPlats">—</b></div>
+<div class="kpi"><span>Matières premières</span><b class="big" id="kMat">—</b></div>
+<div class="kpi"><span>Place libre (objectif 1 850)</span><b class="big" id="kLibre">—</b></div>
+</section>
+<p id="alert" class="wrap"></p>
+
+<style>
+main{padding-bottom:40px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0 14px}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--co);background:var(--bg);color:var(--blue);cursor:pointer}
+button.pri{background:var(--co);color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.note{font-size:13px;opacity:.75}
+table{width:100%;border-collapse:collapse}
+th{text-align:start;font-size:13px;font-weight:600;padding:8px;border-bottom:2px solid var(--ink)}
+td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr.sec td{background:var(--zone);font-family:"Space Grotesk",sans-serif;font-weight:600;padding-top:12px}
+.num{text-align:end;font-variant-numeric:tabular-nums}
+input{font:16px Inter,sans-serif;width:110px;min-height:40px;padding:4px 8px;text-align:end;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.s1{color:var(--red);font-weight:600}.s2{color:var(--green);font-weight:600}.s3{color:var(--blue);font-weight:600}
+#copied{font-size:13px}
+</style>
+<main class="wrap">
+<div class="bar">
+<button class="pri" id="copy">Copier la liste d'achats</button>
+<button id="reset">Tout effacer</button>
+<span id="copied" aria-live="polite"></span>
+</div>
+<p class="note">Tape ton stock actuel : les actions se calculent tout de suite. Les chiffres restent enregistrés dans ce navigateur.</p>
+<table class="stack">
+<thead><tr><th>Article</th><th class="num">Objectif</th><th class="num">Stock actuel</th><th>Action</th></tr></thead>
+<tbody id="rows"></tbody>
+</table>
+</main>
+
+<script>
+{
+const MAX=21000,FREE=1850,KEY='gestion-stock-v1';
+const items=[
+ ['Plats prêts','Soda',7926,0,1],['','Poulet',4209,0,8],['','Poisson',1110,0,6],['','Gibier',838,0,6],['','Légume',121,0,4],
+ ['','Croissant',535,1,1],['','Café latté',419,1,1],['','Milkshake',174,1,1],
+ ['Matières premières','Gobelets',1564,2,1],['','Viande crue',840,2,1],['','Riz',624,2,1],['','Algue',279,2,1],['','Tomate',204,2,1],
+ ['','Chair de poisson',111,2,1],['','Oeuf',84,2,1],['','Viande gibier',84,2,1],['','Maïs',24,2,1],['','Salade',4,2,1]];
+const fmt=n=>n.toLocaleString('fr-FR');
+let saved={};try{saved=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+const tb=document.getElementById('rows');
+tb.innerHTML=items.map(([sec,name,t],i)=>(sec?`<tr class="sec"><td colspan="4">${sec}</td></tr>`:'')+
+ `<tr><td>${name}</td><td class="num">${fmt(t)}</td><td class="num"><input id="in${i}" inputmode="numeric" aria-label="Stock actuel ${name}"></td><td id="st${i}">—</td></tr>`).join('');
+const ins=items.map((_,i)=>document.getElementById('in'+i));
+ins.forEach((el,i)=>{if(saved[i]!=null)el.value=saved[i];el.addEventListener('input',()=>{el.value=el.value.replace(/\D/g,'');calc()})});
+function calc(){
+ let tot=0,pl=0,mat=0,filled=0;const data={};
+ items.forEach(([,name,t,kind,y],i)=>{
+  const st=document.getElementById('st'+i),v=ins[i].value;
+  if(v===''){st.textContent='—';st.className='';return}
+  const c=+v;data[i]=v;filled++;tot+=c;kind===2?mat+=c:pl+=c;
+  const d=t-c;
+  if(d>0){st.className='s1';st.textContent=kind===0?(y>1?`À cuisiner : ${fmt(d)} (${Math.ceil(d/y)} fournées)`:`À préparer : ${fmt(d)}`):`À acheter : ${fmt(d)}`}
+  else if(d<0){st.className='s3';st.textContent=`Surplus : ${fmt(-d)}`}
+  else{st.className='s2';st.textContent='OK'}
+ });
+ try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}
+ const libre=MAX-tot,a=document.getElementById('alert');
+ document.getElementById('kTot').textContent=filled?fmt(tot):'—';
+ document.getElementById('kPlats').textContent=filled?fmt(pl):'—';
+ document.getElementById('kMat').textContent=filled?fmt(mat):'—';
+ document.getElementById('kLibre').textContent=filled?fmt(libre):'—';
+ if(!filled){a.textContent='Saisis ton stock actuel pour voir quoi acheter.';a.style.color=''}
+ else if(libre<0){a.textContent='Stock dépassé de '+fmt(-libre)+' unités !';a.style.color='var(--red)'}
+ else if(libre<FREE){a.textContent='Place libre insuffisante pour cuisiner (il manque '+fmt(FREE-libre)+' unités).';a.style.color='var(--amber)'}
+ else if(pl<12309){a.textContent='Plats prêts sous le seuil : c\'est le moment de cuisiner.';a.style.color='var(--red)'}
+ else{a.textContent='Tout va bien.';a.style.color='var(--green)'}
+}
+document.getElementById('reset').addEventListener('click',()=>{ins.forEach(e=>e.value='');calc()});
+document.getElementById('copy').addEventListener('click',async()=>{
+ const lines=items.map(([,n],i)=>{const s=document.getElementById('st'+i).textContent;return /cuisiner|préparer|acheter/.test(s)?`${n} — ${s}`:null}).filter(Boolean);
+ const txt=lines.length?lines.join('\n'):'Rien à acheter ni à cuisiner.';
+ const m=document.getElementById('copied');
+ try{await navigator.clipboard.writeText(txt);m.textContent='Liste copiée.'}catch(e){m.textContent='Copie impossible ici.'}
+});
+calc();
+}
+</script>
+</body>
+</html>
