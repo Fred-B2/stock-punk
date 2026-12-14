@@ -249,7 +249,7 @@ function refresh(){
  FIN.forEach(([id,,b])=>{const d=c(id)-tg[id];if(P.cook[id])act(id,'s1',`À cuisiner : ${fmt(P.cook[id])} (${fmt(P.bat[id])} fournée${P.bat[id]>1?'s':''})`);else if(d>0)act(id,'s3',`Surplus : ${fmt(d)}`);else act(id,'s2','OK')});
  ACH.forEach(([id])=>{const d=c(id)-tg[id];if(P.order[id])act(id,'s1',`À acheter : ${fmt(P.order[id])}`);else if(d>0)act(id,'s3',`Surplus : ${fmt(d)}`);else act(id,'s2','OK')});
  INTER.forEach(([id])=>{const n=Math.ceil(P.need[id]-1e-9),m=P.make[id];act(id,'s4',n?`Besoin : ${fmt(n)}`+(m.lots?` · ${TR[id].v.toLowerCase()} ${fmt(m.raw)} ${NAME[TR[id].r].toLowerCase()}`:' · déjà en stock'):(c(id)?'À utiliser à la prochaine cuisine':'—'))});
- BRUT.forEach(([id])=>{const left=c(id)-P.use[id],sur=left-tg[id];if(P.urgent[id])act(id,'s1',`À commander : ${fmt(P.order[id])} (dont ${fmt(P.urgent[id])} avant de cuisiner)`);else if(P.order[id])act(id,'s1',`À commander : ${fmt(P.order[id])}`);else if(sur>0)act(id,'s3',`Surplus : ${fmt(sur)}`);else act(id,'s2','OK')});
+ BRUT.forEach(([id])=>{const left=c(id)-P.use[id],sur=left-tg[id];if(P.urgent[id])act(id,'s1',`À commander : ${fmt(P.order[id])} = ${fmt(P.urgent[id])} pour cuisiner les plats manquants + ${fmt(P.order[id]-P.urgent[id])} pour la réserve`);else if(P.order[id])act(id,'s1',P.use[id]?`À commander : ${fmt(P.order[id])} pour refaire la réserve (la cuisine en utilise ${fmt(P.use[id])})`:`À commander : ${fmt(P.order[id])} pour la réserve`);else if(sur>0)act(id,'s3',`Surplus : ${fmt(sur)}`);else act(id,'s2','OK')});
  const fin=[...FIN,...ACH].reduce((s,[id])=>s+c(id),0),free=S.cap-P.now;
  $('kTot').textContent=filled?`${fmt(P.now)} / ${fmt(S.cap)}`:'—';
  $('kFree').textContent=filled?`${fmt(free)} (${fmt(T.B)})`:'—';
@@ -275,8 +275,10 @@ function renderPlan(filled){
  if(!filled)h='<p class="note">Saisis d\'abord ton stock dans « Mon stock ».</p>';
  else if(!o.length)h='<p class="s2">Rien à commander.</p>';
  else{
-  if(urg.length)h+=`<h3>Tout de suite, avant de cuisiner</h3><ul>${urg.map(([id])=>`<li><b>${fmt(P.urgent[id])}</b> ${NAME[id]}</li>`).join('')}</ul><h3>Commande totale (urgence comprise)</h3>`;
-  h+=`<ul>${o.map(([id])=>`<li><b>${fmt(P.order[id])}</b> ${NAME[id]}</li>`).join('')}</ul><p class="note">Total : ${fmt(P.orderTot)} unités. Passe la commande de réassort <b>après</b> la cuisine, pour garder la place libre pendant que tu cuisines.</p>`;
+  const rest=o.filter(([id])=>P.order[id]-(P.urgent[id]||0)>0);
+  if(urg.length)h+=`<h3>A. Avant de cuisiner</h3><p class="note">Ce qui manque pour cuisiner les plats prêts jusqu'à leur objectif.</p><ul>${urg.map(([id])=>`<li><b>${fmt(P.urgent[id])}</b> ${NAME[id]}</li>`).join('')}</ul>`;
+  if(rest.length)h+=`<h3>${urg.length?'B. ':''}Après la cuisine, pour la réserve</h3><p class="note">Pour remettre les matières premières et les produits achetés à leur objectif.</p><ul>${rest.map(([id])=>`<li><b>${fmt(P.order[id]-(P.urgent[id]||0))}</b> ${NAME[id]}</li>`).join('')}</ul>`;
+  h+=`<p class="note">Total à commander : ${fmt(P.orderTot)} unités${urg.length?` (${fmt(P.urgentTot)} avant la cuisine, ${fmt(P.orderTot-P.urgentTot)} après)`:''}. Passe la commande de réserve <b>après</b> la cuisine, pour garder la place libre pendant que tu cuisines.</p>`;
  }
  $('order').innerHTML=h;
  const prep=INTER.filter(([id])=>P.make[id].lots),cooks=FIN.filter(([id])=>P.cook[id]);
