@@ -42,6 +42,17 @@ input{font:16px Inter,sans-serif;width:100px;min-height:40px;padding:4px 8px;tex
 ol,ul{padding-left:22px}li{margin:3px 0}
 .set label{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}
 [hidden]{display:none!important}
+.viz{--s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#ee7fac;--grid:#e4e7f0;--sub:#666;position:relative;margin:8px 0 4px}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme=light])) .viz{--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--grid:#262e4a;--sub:#9c9c9c}}
+:root[data-theme=dark] .viz{--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--grid:#262e4a;--sub:#9c9c9c}
+.viz svg{display:block;width:100%;overflow:visible}
+.viz text{font:12px Inter,sans-serif;fill:var(--sub)}
+.viz .lg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;margin:4px 0}
+.viz .lg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.viz .tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:13px;box-shadow:0 4px 14px #0002;white-space:nowrap;z-index:2}
+.viz .tip b{display:block;margin-bottom:2px}
+.viz .tip i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+.del{min-height:36px;padding:0 10px;font-size:13px}
 .lv{display:grid;grid-template-columns:minmax(130px,190px) 1fr minmax(170px,190px);gap:4px 12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
 .lv .tr{height:18px;border-radius:9px;background:var(--line);overflow:hidden}
 .lv .fl{height:100%;border-radius:9px;transition:width .3s}
@@ -66,6 +77,7 @@ select{font:16px Inter,sans-serif;min-height:40px;padding:4px 8px;border:1px sol
 <nav role="tablist">
 <button role="tab" data-t="stock" aria-selected="true">Mon stock</button>
 <button role="tab" data-t="niv" aria-selected="false">Niveaux</button>
+<button role="tab" data-t="hist" aria-selected="false">Historique</button>
 <button role="tab" data-t="plan" aria-selected="false">Plan de cuisine et commande</button>
 <button role="tab" data-t="obj" aria-selected="false">Objectifs et analyse</button>
 <button role="tab" data-t="set" aria-selected="false">Réglages</button>
@@ -82,6 +94,8 @@ select{font:16px Inter,sans-serif;min-height:40px;padding:4px 8px;border:1px sol
 <div class="bar">
 <button class="pri" id="goPlan">Voir le plan</button>
 <button id="reset">Tout effacer</button>
+<button id="snap1">Enregistrer le relevé du jour</button>
+<span id="snapMsg1" class="note" aria-live="polite"></span>
 </div>
 <p class="note">Tape ton stock actuel. Les cases vides comptent pour 0. Tes chiffres restent enregistrés dans ce navigateur.</p>
 <div class="scroll"><table>
@@ -112,6 +126,35 @@ select{font:16px Inter,sans-serif;min-height:40px;padding:4px 8px;border:1px sol
 <div class="leg"><span><i style="background:var(--green)"></i>Bon niveau</span><span><i style="background:var(--amber)"></i>Bas</span><span><i style="background:var(--red)"></i>Trop bas</span><span><i style="background:var(--blue)"></i>Au-dessus de l'objectif</span></div>
 <p class="note" id="nivNote"></p>
 <div id="bars"></div>
+</section>
+
+<section id="t-hist" hidden>
+<div class="bar">
+<button class="pri" id="snap2">Enregistrer le relevé du jour</button>
+<span id="snapMsg2" class="note" aria-live="polite"></span>
+</div>
+<p class="note">Un relevé garde la date, ton stock (onglet « Mon stock ») et les ventes et livraisons de la période (onglet « Réglages »). Un seul relevé par jour : le dernier remplace celui du matin. Les relevés restent dans ce navigateur, pense à les exporter de temps en temps.</p>
+<div id="histEmpty" class="alert" style="color:var(--blue)" hidden>Aucun relevé pour l'instant. Remplis ton stock, puis clique sur « Enregistrer le relevé du jour ». Les graphiques apparaissent dès le 2e relevé.</div>
+<div id="histBody">
+<div class="kpis" id="histKpi"></div>
+<h2>Occupation du stock</h2>
+<p class="note">Répartition des 21 000 unités à chaque relevé. Le trait pointillé marque la capacité.</p>
+<div class="viz" id="cStock"></div>
+<h2>Stock d'un article</h2>
+<label class="note">Article : <select id="hItem"></select></label>
+<div class="viz" id="cItem"></div>
+<div class="grid2">
+<div><h2>Ventes des menus</h2><p class="note">Menus vendus sur la période, d'après les Réglages.</p><div class="viz" id="cMenus"></div></div>
+<div><h2>Livraisons entreprises</h2><p class="note">Unités livrées sur la période, d'après les Réglages.</p><div class="viz" id="cB2b"></div></div>
+</div>
+<h2>Tous les relevés</h2>
+<div class="scroll"><table><thead><tr><th>Date</th><th class="num">Stock total</th><th class="num">Plats prêts</th><th class="num">Matières</th><th class="num">Préparés</th><th class="num">En attente</th><th class="num">Menus vendus</th><th class="num">Livraisons</th><th></th></tr></thead><tbody id="hRows"></tbody></table></div>
+</div>
+<div class="bar">
+<button id="hExport">Exporter les relevés</button>
+<label class="note" style="display:inline-flex;gap:8px;align-items:center">Importer : <input type="file" id="hImport" accept=".json,application/json" style="width:auto;border:0"></label>
+<span id="hMsg" class="note" aria-live="polite"></span>
+</div>
 </section>
 
 <section id="t-plan" hidden>
@@ -352,7 +395,7 @@ function setHTML(){
  document.querySelectorAll('[data-s]').forEach(el=>{el.inputMode='numeric';el.value=S[el.dataset.s];el.addEventListener('input',()=>{el.value=el.value.replace(/\D/g,'');S[el.dataset.s]=el.value===''?0:+el.value;save(KS,S);refresh()})});
 }
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.t)));
-function tab(t){document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));['stock','niv','plan','obj','set'].forEach(x=>$('t-'+x).hidden=x!==t)}
+function tab(t){document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));['stock','niv','hist','plan','obj','set'].forEach(x=>$('t-'+x).hidden=x!==t)}
 $('goPlan').addEventListener('click',()=>tab('plan'));
 $('reset').addEventListener('click',()=>{cur={};save(KC,cur);document.querySelectorAll('#rows input').forEach(e=>e.value='');refresh()});
 $('defaults').addEventListener('click',()=>{S={...DEF};save(KS,S);setHTML();refresh()});
@@ -425,7 +468,91 @@ $('png').addEventListener('click',async()=>{
  g.textAlign='right';g.fillStyle=C.dim;g.fillText(TH.mode==='u'?'Seuils en unités':`Seuils : orange sous ${TH.o} %, rouge sous ${TH.r} %`,W-64,ly);
  const a=document.createElement('a');a.download=`stock-punk-${d.toISOString().slice(0,10)}.png`;a.href=cv.toDataURL('image/png');document.body.appendChild(a);a.click();a.remove();
 });
-rowsHTML();setHTML();refresh();
+
+// ---------- Historique ----------
+const KH='punk-historique-v1';
+let H=(()=>{try{const v=JSON.parse(localStorage.getItem(KH));return Array.isArray(v)?v:[]}catch(e){return[]}})();
+const saveH=()=>{try{localStorage.setItem(KH,JSON.stringify(H))}catch(e){}};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const dFmt=d=>{const[y,m,j]=d.split('-');return `${j}/${m}`};
+const dLong=d=>new Date(d+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
+function snapshot(msgId){
+ if(!Object.keys(cur).length){$(msgId).textContent='Remplis d\'abord ton stock.';return}
+ const r={d:today(),cur:{...cur},menus:{},b2b:{},days:+S.days||30};
+ MENUS.forEach(([id])=>r.menus[id]=+S[id]||0);B2B.forEach(([id])=>r.b2b[id]=+S['b2b_'+id]||0);
+ const i=H.findIndex(x=>x.d===r.d);if(i>=0)H[i]=r;else H.push(r);
+ H.sort((a,b)=>a.d<b.d?-1:1);saveH();
+ $(msgId).textContent=`Relevé du ${dLong(r.d)} enregistré (${H.length} au total).`;renderHist();
+}
+function parts(r){
+ const c=id=>+(r.cur[id]||0),sum=l=>l.reduce((a,[id])=>a+c(id),0);
+ const o={fin:sum(FIN)+sum(ACH),mat:sum(BRUT),prep:sum(INTER),att:c('attente')};o.tot=o.fin+o.mat+o.prep+o.att;return o;
+}
+// graphique : lignes ou barres empilées, une seule échelle
+function chart(el,{dates,series,stack,ref,unit}){
+ el._cfg={dates,series,stack,ref,unit};
+ if(!el._ro){el._ro=new ResizeObserver(()=>drawChart(el));el._ro.observe(el)}
+ drawChart(el);
+}
+function drawChart(el){
+ const {dates,series,stack,ref}=el._cfg,W=Math.max(280,el.clientWidth),Hh=240,m={l:52,r:stack?12:(series.length<=4?110:16),t:12,b:28};
+ const n=dates.length,iw=W-m.l-m.r,ih=Hh-m.t-m.b;
+ const tots=dates.map((_,i)=>stack?series.reduce((a,s)=>a+(s.vals[i]||0),0):Math.max(...series.map(s=>s.vals[i]??0)));
+ let max=Math.max(1,...tots,ref?ref.val:0);const step=Math.pow(10,Math.floor(Math.log10(max/4)));const nice=[1,2,2.5,5,10].map(k=>k*step).find(k=>max/k<=5)||step*10;max=Math.ceil(max/nice)*nice;
+ const y=v=>m.t+ih-v/max*ih;
+ const bw=stack?Math.min(48,iw/n*0.6):0;
+ const x=i=>stack?m.l+(i+.5)*iw/n:m.l+(n<2?iw/2:i*iw/(n-1));
+ let g='';
+ for(let v=0;v<=max+1e-9;v+=nice)g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${m.l-8}" y="${y(v)+4}" text-anchor="end">${fmt(v)}</text>`;
+ const every=Math.ceil(n/Math.max(1,Math.floor(iw/56)));
+ dates.forEach((d,i)=>{if(i%every===0||i===n-1)g+=`<text x="${x(i)}" y="${Hh-8}" text-anchor="middle">${dFmt(d)}</text>`});
+ if(stack){
+  dates.forEach((_,i)=>{let acc=0;series.forEach((s,k)=>{const v=s.vals[i]||0;if(!v)return;const y0=y(acc),y1=y(acc+v);acc+=v;const top=k===series.length-1||series.slice(k+1).every(t=>!(t.vals[i]));const h=Math.max(0,y0-y1-(top?0:2));
+   g+=top?`<path d="M${x(i)-bw/2},${y0}V${y0-h+4}q0,-4 4,-4H${x(i)+bw/2-4}q4,0 4,4V${y0}Z" fill="var(--${s.c})"/>`:`<rect x="${x(i)-bw/2}" y="${y0-h}" width="${bw}" height="${h}" fill="var(--${s.c})"/>`})});
+ }else{
+  series.forEach(s=>{const pts=s.vals.map((v,i)=>v==null?null:[x(i),y(v)]).filter(Boolean);
+   g+=`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="var(--${s.c})" stroke-width="2" stroke-linejoin="round" ${s.dash?'stroke-dasharray="5 4"':''}/>`;
+   if(!s.dash)pts.forEach(p=>g+=`<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="var(--${s.c})" stroke="var(--bg)" stroke-width="2"/>`)});
+  if(series.length<=4){const ends=series.map(s=>({s,y:y(s.vals[n-1]??0)})).sort((a,b)=>a.y-b.y);for(let i=1;i<ends.length;i++)if(ends[i].y-ends[i-1].y<14)ends[i].y=ends[i-1].y+14;
+   ends.forEach(e=>g+=`<text x="${W-m.r+8}" y="${e.y+4}" style="fill:var(--ink)">${e.s.name}</text>`)}
+ }
+ if(ref)g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(ref.val)}" y2="${y(ref.val)}" stroke="var(--ink)" stroke-dasharray="5 4" opacity=".6"/><text x="${W-m.r}" y="${y(ref.val)-6}" text-anchor="end" style="fill:var(--ink)">${ref.label}</text>`;
+ g+=`<line id="xh" x1="0" x2="0" y1="${m.t}" y2="${m.t+ih}" stroke="var(--ink)" opacity="0"/><rect x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent"/>`;
+ const legend=series.length>1?`<div class="lg">${series.map(s=>`<span><i style="background:var(--${s.c})${s.dash?';height:2px;vertical-align:3px':''}"></i>${s.name}</span>`).join('')}</div>`:'';
+ el.innerHTML=legend+`<svg viewBox="0 0 ${W} ${Hh}" height="${Hh}" role="img" aria-label="Graphique">${g}</svg><div class="tip" hidden></div>`;
+ const svg=el.querySelector('svg'),tip=el.querySelector('.tip'),xh=svg.querySelector('#xh');
+ svg.addEventListener('pointermove',e=>{const r=svg.getBoundingClientRect(),px=(e.clientX-r.left)*W/r.width;let i=0,b=1e9;dates.forEach((_,k)=>{const dd=Math.abs(x(k)-px);if(dd<b){b=dd;i=k}});
+  xh.setAttribute('x1',x(i));xh.setAttribute('x2',x(i));xh.setAttribute('opacity',stack?0:.25);
+  const rows=(stack?[...series].reverse():series).map(s=>`<div><i style="background:var(--${s.c})"></i>${s.name} : <b style="display:inline">${s.vals[i]==null?'—':fmt(s.vals[i])}</b></div>`).join('');
+  tip.innerHTML=`<b>${dLong(dates[i])}</b>${rows}${stack?`<div>Total : <b style="display:inline">${fmt(tots[i])}</b></div>`:''}`;tip.hidden=false;
+  const tx=x(i)*r.width/W;tip.style.left=Math.min(r.width-tip.offsetWidth,Math.max(0,tx+12))+'px';tip.style.top=(el.querySelector('.lg')?.offsetHeight||0)+8+'px'});
+ svg.addEventListener('pointerleave',()=>{tip.hidden=true;xh.setAttribute('opacity',0)});
+}
+function renderHist(){
+ const ok=H.length>0;$('histEmpty').hidden=ok;$('histBody').hidden=!ok;
+ if(!ok)return;
+ const dates=H.map(r=>r.d),P2=H.map(parts),last=P2[P2.length-1],prev=P2[P2.length-2];
+ const dl=(a,b)=>b==null?'':` <span class="note">(${a-b>=0?'+':''}${fmt(a-b)})</span>`;
+ const lm=H[H.length-1],pm=H[H.length-2];const msum=r=>Object.values(r.menus).reduce((a,b)=>a+b,0),bsum=r=>Object.values(r.b2b).reduce((a,b)=>a+b,0);
+ $('histKpi').innerHTML=`<div class="kpi"><span>Relevés</span><b class="big">${H.length}</b><span class="note">depuis le ${dLong(H[0].d)}</span></div><div class="kpi"><span>Stock au dernier relevé</span><b class="big">${fmt(last.tot)}</b>${dl(last.tot,prev?.tot)}</div><div class="kpi"><span>Menus vendus (période)</span><b class="big">${fmt(msum(lm))}</b>${dl(msum(lm),pm&&msum(pm))}</div><div class="kpi"><span>Livraisons (période)</span><b class="big">${fmt(bsum(lm))}</b>${dl(bsum(lm),pm&&bsum(pm))}</div>`;
+ chart($('cStock'),{dates,stack:true,ref:{val:+S.cap||21000,label:'Capacité '+fmt(S.cap)},series:[{name:'Plats prêts',c:'s1',vals:P2.map(p=>p.fin)},{name:'Préparés',c:'s2',vals:P2.map(p=>p.prep)},{name:'Matières premières',c:'s3',vals:P2.map(p=>p.mat)},{name:'Livraisons en attente',c:'s4',vals:P2.map(p=>p.att)}]});
+ chart($('cMenus'),{dates,series:MENUS.map(([id,n],k)=>({name:n.replace('Menu ',''),c:'s'+(k+1),vals:H.map(r=>r.menus[id]??null)}))});
+ chart($('cB2b'),{dates,series:B2B.map(([id,n],k)=>({name:n,c:'s'+(k+1),vals:H.map(r=>r.b2b[id]??null)}))});
+ const sel=$('hItem');if(!sel.options.length){sel.innerHTML=ABC([...FIN,...ACH,...INTER,...BRUT]).map(([id,n])=>`<option value="${id}">${n}</option>`).join('');sel.value='np';sel.addEventListener('change',renderItem)}
+ renderItem();
+ $('hRows').innerHTML=H.slice().reverse().map(r=>{const p=parts(r);return`<tr><td>${dLong(r.d)}</td><td class="num"><b>${fmt(p.tot)}</b></td><td class="num">${fmt(p.fin)}</td><td class="num">${fmt(p.mat)}</td><td class="num">${fmt(p.prep)}</td><td class="num">${fmt(p.att)}</td><td class="num">${fmt(msum(r))}</td><td class="num">${fmt(bsum(r))}</td><td><button class="del" data-d="${r.d}" aria-label="Supprimer le relevé du ${dLong(r.d)}">Supprimer</button></td></tr>`}).join('');
+ document.querySelectorAll('#hRows .del').forEach(b=>b.addEventListener('click',()=>{H=H.filter(r=>r.d!==b.dataset.d);saveH();renderHist()}));
+}
+function renderItem(){
+ const id=$('hItem').value;
+ chart($('cItem'),{dates:H.map(r=>r.d),series:[{name:NAME[id],c:'s1',vals:H.map(r=>+(r.cur[id]||0))},{name:'Objectif actuel',c:'s2',dash:true,vals:H.map(()=>T.tgt[id])}]});
+}
+$('snap1').addEventListener('click',()=>snapshot('snapMsg1'));
+$('snap2').addEventListener('click',()=>snapshot('snapMsg2'));
+$('hExport').addEventListener('click',()=>{const a=document.createElement('a');a.download=`releves-punk-${today()}.json`;a.href=URL.createObjectURL(new Blob([JSON.stringify(H)],{type:'application/json'}));document.body.appendChild(a);a.click();a.remove();$('hMsg').textContent='Fichier exporté.'});
+$('hImport').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const v=JSON.parse(await f.text());if(!Array.isArray(v))throw 0;const byD={};[...H,...v.filter(r=>r&&typeof r.d==='string'&&r.cur)].forEach(r=>byD[r.d]=r);H=Object.values(byD).sort((a,b)=>a.d<b.d?-1:1);saveH();renderHist();$('hMsg').textContent=`${v.length} relevé(s) importé(s).`}catch(_){$('hMsg').textContent='Fichier illisible.'}e.target.value=''});
+document.querySelector('[data-t=hist]').addEventListener('click',()=>setTimeout(renderHist,0));
+rowsHTML();setHTML();refresh();renderHist();
 }
 </script>
 </body>
