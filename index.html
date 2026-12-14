@@ -3,117 +3,292 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Gestion du stock</title>
+<title>Punk Noodles · Gestion du stock</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#111,#eef0f6);--zone:light-dark(#eef2ff,#141a30);--line:light-dark(#d7dcec,#262e4a);--co:#1240e0;--red:light-dark(#c62828,#ff7b7b);--blue:light-dark(#1240e0,#8aa6ff);--green:light-dark(#1b7f3b,#6fdc93);--amber:light-dark(#b45f00,#ffb65c)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,.big{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600}
-.wrap{max-width:1000px;margin:0 auto;padding:0 16px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
-</head>
-<body>
-<style>
+h1,h2,h3,.big{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600}
+h2{font-size:22px;margin:28px 0 8px}
+h3{font-size:17px;margin:16px 0 6px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
 header{background:var(--co);color:#fff;padding:18px 0}
 header h1{margin:0;font-size:clamp(26px,4vw,40px);line-height:1.05}
 header p{margin:6px 0 0;opacity:.9;font-size:15px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border-bottom:1px solid var(--line)}
+nav{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto}
+nav button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--ink);min-height:48px}
+nav button[aria-selected=true]{border-bottom-color:var(--co);color:var(--blue)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin:16px 0}
 .kpi{background:var(--zone);padding:12px 16px}
 .kpi span{display:block;font-size:13px}
-.kpi .big{font-size:28px;line-height:1.1}
-#alert{margin:0;padding:10px 16px;font-weight:600;font-size:15px}
-</style>
-<header><div class="wrap">
-<h1>Gestion du stock</h1>
-<p>Objectif 21 000 unités · cuisiner quand les plats prêts passent sous 12 309</p>
-</div></header>
-<section class="kpis">
-<div class="kpi"><span>Stock actuel / 21 000</span><b class="big" id="kTot">—</b></div>
-<div class="kpi"><span>Plats prêts</span><b class="big" id="kPlats">—</b></div>
-<div class="kpi"><span>Matières premières</span><b class="big" id="kMat">—</b></div>
-<div class="kpi"><span>Place libre (objectif 1 850)</span><b class="big" id="kLibre">—</b></div>
-</section>
-<p id="alert" class="wrap"></p>
-
-<style>
-main{padding-bottom:40px}
-.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0 14px}
+.kpi .big{font-size:26px;line-height:1.15}
+.alert{padding:10px 14px;font-weight:600;border-left:4px solid currentColor;background:var(--zone);margin:8px 0}
 button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--co);background:var(--bg);color:var(--blue);cursor:pointer}
 button.pri{background:var(--co);color:#fff}
 button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-.note{font-size:13px;opacity:.75}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
+.note{font-size:14px;opacity:.8}
+.scroll{overflow-x:auto}
 table{width:100%;border-collapse:collapse}
-th{text-align:start;font-size:13px;font-weight:600;padding:8px;border-bottom:2px solid var(--ink)}
+th{text-align:start;font-size:13px;font-weight:600;padding:8px;border-bottom:2px solid var(--ink);white-space:nowrap}
 td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
 tr.sec td{background:var(--zone);font-family:"Space Grotesk",sans-serif;font-weight:600;padding-top:12px}
 .num{text-align:end;font-variant-numeric:tabular-nums}
-input{font:16px Inter,sans-serif;width:110px;min-height:40px;padding:4px 8px;text-align:end;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
-.s1{color:var(--red);font-weight:600}.s2{color:var(--green);font-weight:600}.s3{color:var(--blue);font-weight:600}
-#copied{font-size:13px}
+input{font:16px Inter,sans-serif;width:100px;min-height:40px;padding:4px 8px;text-align:end;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.s1{color:var(--red);font-weight:600}.s2{color:var(--green);font-weight:600}.s3{color:var(--blue);font-weight:600}.s4{opacity:.75}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px}
+ol,ul{padding-left:22px}li{margin:3px 0}
+.set label{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}
+[hidden]{display:none!important}
 </style>
-<main class="wrap">
-<div class="bar">
-<button class="pri" id="copy">Copier la liste d'achats</button>
-<button id="reset">Tout effacer</button>
-<span id="copied" aria-live="polite"></span>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Punk Noodles · Gestion du stock</h1>
+<p id="sub"></p>
+</div></header>
+<div class="wrap">
+<nav role="tablist">
+<button role="tab" data-t="stock" aria-selected="true">Mon stock</button>
+<button role="tab" data-t="plan" aria-selected="false">Plan de cuisine et commande</button>
+<button role="tab" data-t="obj" aria-selected="false">Objectifs et analyse</button>
+<button role="tab" data-t="set" aria-selected="false">Réglages</button>
+</nav>
+
+<section id="t-stock">
+<div class="kpis">
+<div class="kpi"><span id="kTotL">Stock actuel</span><b class="big" id="kTot">—</b></div>
+<div class="kpi"><span>Place libre (tampon visé)</span><b class="big" id="kFree">—</b></div>
+<div class="kpi"><span>Plats prêts</span><b class="big" id="kFin">—</b></div>
+<div class="kpi"><span>Autonomie plats prêts</span><b class="big" id="kDays">—</b></div>
 </div>
-<p class="note">Tape ton stock actuel : les actions se calculent tout de suite. Les chiffres restent enregistrés dans ce navigateur.</p>
-<table class="stack">
+<div id="alerts"></div>
+<div class="bar">
+<button class="pri" id="goPlan">Voir le plan</button>
+<button id="reset">Tout effacer</button>
+</div>
+<p class="note">Tape ton stock actuel. Les cases vides comptent pour 0. Tes chiffres restent enregistrés dans ce navigateur.</p>
+<div class="scroll"><table>
 <thead><tr><th>Article</th><th class="num">Objectif</th><th class="num">Stock actuel</th><th>Action</th></tr></thead>
 <tbody id="rows"></tbody>
-</table>
-</main>
+</table></div>
+</section>
+
+<section id="t-plan" hidden>
+<div id="planAlerts"></div>
+<div class="grid2">
+<div><h2>1. À commander</h2><div id="order"></div></div>
+<div><h2>2. À cuisiner</h2><div id="cook"></div></div>
+</div>
+<h2>3. Place pendant la cuisine</h2>
+<div id="space"></div>
+<div class="bar"><button class="pri" id="copy">Copier le plan</button><span id="copied" aria-live="polite" class="note"></span></div>
+</section>
+
+<section id="t-obj" hidden>
+<div id="objSum"></div>
+<h2>Plats prêts</h2>
+<div class="scroll"><table><thead><tr><th>Produit</th><th class="num">Conso / 30 j</th><th class="num">dont menus</th><th class="num">dont entreprises</th><th class="num">Conso / jour</th><th class="num">Objectif</th><th class="num">Jours couverts</th></tr></thead><tbody id="objFin"></tbody></table></div>
+<h2>Matières premières</h2>
+<div class="scroll"><table><thead><tr><th>Matière</th><th class="num">Conso / jour</th><th class="num">Objectif</th><th class="num">Lot de transfo.</th><th>Sert à</th></tr></thead><tbody id="objRaw"></tbody></table></div>
+<h2>À retenir</h2>
+<ul id="insights"></ul>
+</section>
+
+<section id="t-set" hidden class="set">
+<p class="note">Change les chiffres : tous les objectifs se recalculent. Mets à jour les ventes chaque mois.</p>
+<div class="grid2">
+<div>
+<h3>Stock</h3>
+<label>Capacité totale (unités)<input data-s="cap"></label>
+<label>Jours entre deux sessions de cuisine<input data-s="cycle"></label>
+<label>Marge sur la place tampon (%)<input data-s="marge"></label>
+<label>Période des ventes (jours)<input data-s="days"></label>
+</div>
+<div>
+<h3>Menus vendus sur la période</h3>
+<div id="setMenus"></div>
+<h3>Livraisons entreprises sur la période</h3>
+<div id="setB2b"></div>
+</div>
+</div>
+<div class="bar"><button id="defaults">Remettre les valeurs d'origine</button></div>
+</section>
+</div>
 
 <script>
 {
-const MAX=21000,FREE=1850,KEY='gestion-stock-v1';
-const items=[
- ['Plats prêts','Soda',7926,0,1],['','Poulet',4209,0,8],['','Poisson',1110,0,6],['','Gibier',838,0,6],['','Légume',121,0,4],
- ['','Croissant',535,1,1],['','Café latté',419,1,1],['','Milkshake',174,1,1],
- ['Matières premières','Gobelets',1564,2,1],['','Viande crue',840,2,1],['','Riz',624,2,1],['','Algue',279,2,1],['','Tomate',204,2,1],
- ['','Chair de poisson',111,2,1],['','Oeuf',84,2,1],['','Viande gibier',84,2,1],['','Maïs',24,2,1],['','Salade',4,2,1]];
-const fmt=n=>n.toLocaleString('fr-FR');
-let saved={};try{saved=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
-const tb=document.getElementById('rows');
-tb.innerHTML=items.map(([sec,name,t],i)=>(sec?`<tr class="sec"><td colspan="4">${sec}</td></tr>`:'')+
- `<tr><td>${name}</td><td class="num">${fmt(t)}</td><td class="num"><input id="in${i}" inputmode="numeric" aria-label="Stock actuel ${name}"></td><td id="st${i}">—</td></tr>`).join('');
-const ins=items.map((_,i)=>document.getElementById('in'+i));
-ins.forEach((el,i)=>{if(saved[i]!=null)el.value=saved[i];el.addEventListener('input',()=>{el.value=el.value.replace(/\D/g,'');calc()})});
-function calc(){
- let tot=0,pl=0,mat=0,filled=0;const data={};
- items.forEach(([,name,t,kind,y],i)=>{
-  const st=document.getElementById('st'+i),v=ins[i].value;
-  if(v===''){st.textContent='—';st.className='';return}
-  const c=+v;data[i]=v;filled++;tot+=c;kind===2?mat+=c:pl+=c;
-  const d=t-c;
-  if(d>0){st.className='s1';st.textContent=kind===0?(y>1?`À cuisiner : ${fmt(d)} (${Math.ceil(d/y)} fournées)`:`À préparer : ${fmt(d)}`):`À acheter : ${fmt(d)}`}
-  else if(d<0){st.className='s3';st.textContent=`Surplus : ${fmt(-d)}`}
-  else{st.className='s2';st.textContent='OK'}
- });
- try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}
- const libre=MAX-tot,a=document.getElementById('alert');
- document.getElementById('kTot').textContent=filled?fmt(tot):'—';
- document.getElementById('kPlats').textContent=filled?fmt(pl):'—';
- document.getElementById('kMat').textContent=filled?fmt(mat):'—';
- document.getElementById('kLibre').textContent=filled?fmt(libre):'—';
- if(!filled){a.textContent='Saisis ton stock actuel pour voir quoi acheter.';a.style.color=''}
- else if(libre<0){a.textContent='Stock dépassé de '+fmt(-libre)+' unités !';a.style.color='var(--red)'}
- else if(libre<FREE){a.textContent='Place libre insuffisante pour cuisiner (il manque '+fmt(FREE-libre)+' unités).';a.style.color='var(--amber)'}
- else if(pl<12309){a.textContent='Plats prêts sous le seuil : c\'est le moment de cuisiner.';a.style.color='var(--red)'}
- else{a.textContent='Tout va bien.';a.style.color='var(--green)'}
+// ---------- Données du jeu ----------
+const FIN=[ // plats prêts cuisinés : id, nom, taille de fournée
+ ['np','Noodles au poulet',2],['nf','Noodles au poisson',2],['ng','Noodles au gibier',2],['nl','Noodles aux légumes',2],['soda','Punk Soda',8]];
+const ACH=[['croissant','Croissant',1],['cafe','Café latté',1],['milkshake','Milkshake',1]]; // achetés tout prêts
+const INTER=[['noodle','Noodles (nature)'],['viandecuite','Viande cuite'],['tranche','Tranche de tomate'],['feuille','Feuille de salade']];
+const BRUT=[['riz','Riz',3],['viande','Viande crue',4],['tomate','Tomate',1],['salade','Salade',1],['chair','Chair de poisson',1],['algue','Algue',1],['gibier','Viande de gibier',1],['oeuf','Oeuf',1],['mais','Maïs',1],['gobelet','Gobelet de soda',8]];
+// ingrédients pour 1 unité de plat (recette = 2 plats)
+const REC={np:{noodle:1,viandecuite:1,tranche:1},nf:{noodle:1,chair:.5,tranche:1.5,algue:.5},ng:{noodle:1,algue:1,gibier:.5,oeuf:.5},nl:{noodle:1,tranche:1.5,feuille:1,mais:1},soda:{gobelet:1}};
+const TR={tranche:{r:'tomate',i:1,o:6,v:'Découper'},feuille:{r:'salade',i:1,o:6,v:'Découper'},noodle:{r:'riz',i:3,o:6,v:'Cuire'},viandecuite:{r:'viande',i:4,o:4,v:'Cuire'}};
+const MENUS=[['okina','Menu Okina',{croissant:1,cafe:1,ng:2,soda:3}],['tori','Menu Tori',{np:1,nf:1,soda:3}],['pekinois','Menu Pekinois',{nl:1,soda:2}],['anti','Anti-dégoût',{milkshake:3,croissant:2}],['partenaires','Menu Partenaires',{np:3,soda:3}]];
+const B2B=[['np','Noodles au poulet'],['soda','Punk Soda']];
+const DEF={cap:21000,cycle:2,marge:10,days:30,okina:354,tori:938,pekinois:102,anti:49,partenaires:873,b2b_np:12322,b2b_soda:15425};
+const NAME={};[...FIN,...ACH,...INTER,...BRUT].forEach(a=>NAME[a[0]]=a[1]);
+const BATCH={};[...FIN,...ACH,...BRUT].forEach(a=>BATCH[a[0]]=a[2]);
+const USES={};Object.entries(REC).forEach(([f,r])=>Object.keys(r).forEach(k=>{const raw=TR[k]?TR[k].r:k;(USES[raw]=USES[raw]||new Set).add(NAME[f])}));
+
+const KS='punk-reglages-v2',KC='punk-stock-v2';
+const load=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return{}}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let S={...DEF,...load(KS)},cur=load(KC);
+const fmt=n=>Math.round(n).toLocaleString('fr-FR');
+const f1=n=>n.toLocaleString('fr-FR',{maximumFractionDigits:1});
+const ceilTo=(x,b)=>Math.ceil(x/b-1e-9)*b, floorTo=(x,b)=>Math.floor(x/b+1e-9)*b;
+const $=id=>document.getElementById(id);
+
+// ---------- Objectifs ----------
+let T; // résultat du calcul des objectifs
+function targets(){
+ const dem={},menuPart={},b2bPart={};
+ [...FIN,...ACH].forEach(([id])=>{dem[id]=0;menuPart[id]=0;b2bPart[id]=0});
+ MENUS.forEach(([id,,c])=>Object.entries(c).forEach(([k,q])=>{menuPart[k]+=q*(+S[id]||0)}));
+ B2B.forEach(([id])=>{b2bPart[id]+=+S['b2b_'+id]||0});
+ const days=Math.max(1,+S.days||30);
+ Object.keys(dem).forEach(k=>dem[k]=(menuPart[k]+b2bPart[k])/days);
+ const rawDay={};BRUT.forEach(([id])=>rawDay[id]=0);
+ FIN.forEach(([f])=>Object.entries(REC[f]).forEach(([k,q])=>{if(TR[k])rawDay[TR[k].r]+=dem[f]*q*TR[k].i/TR[k].o;else rawDay[k]+=dem[f]*q}));
+ const C=Math.max(0,+S.cycle||0),tgt={};
+ let R=0,exp=0;
+ BRUT.forEach(([id,,b])=>{tgt[id]=rawDay[id]>0?Math.max(b,ceilTo(rawDay[id]*C,b)):0;R+=tgt[id]});
+ Object.values(TR).forEach(t=>exp+=tgt[t.r]*(t.o-t.i)/t.i);
+ const B=Math.ceil(exp*(1+(+S.marge||0)/100));
+ const F=(+S.cap||0)-R-B;
+ const D=[...FIN,...ACH].reduce((s,[id])=>s+dem[id],0);
+ let Fs=0;[...FIN,...ACH].forEach(([id,,b])=>{tgt[id]=F>0&&D>0?floorTo(F*dem[id]/D,b):0;Fs+=tgt[id]});
+ INTER.forEach(([id])=>tgt[id]=0);
+ const free=(+S.cap||0)-R-Fs;
+ T={dem,menuPart,b2bPart,days,rawDay,tgt,R,B,F,Fs,D,free,C,exp};
 }
-document.getElementById('reset').addEventListener('click',()=>{ins.forEach(e=>e.value='');calc()});
-document.getElementById('copy').addEventListener('click',async()=>{
- const lines=items.map(([,n],i)=>{const s=document.getElementById('st'+i).textContent;return /cuisiner|préparer|acheter/.test(s)?`${n} — ${s}`:null}).filter(Boolean);
- const txt=lines.length?lines.join('\n'):'Rien à acheter ni à cuisiner.';
- const m=document.getElementById('copied');
- try{await navigator.clipboard.writeText(txt);m.textContent='Liste copiée.'}catch(e){m.textContent='Copie impossible ici.'}
+
+// ---------- Plan à partir du stock actuel ----------
+let P;
+function plan(){
+ const c=id=>+(cur[id]||0),tgt=T.tgt;
+ const cook={},bat={},order={},urgent={},make={},use={};
+ FIN.forEach(([id,,b])=>{const d=tgt[id]-c(id);cook[id]=d>0?ceilTo(d,b):0;bat[id]=cook[id]/b});
+ ACH.forEach(([id])=>{order[id]=Math.max(0,tgt[id]-c(id))});
+ const need={};INTER.forEach(([id])=>need[id]=0);BRUT.forEach(([id])=>use[id]=0);
+ FIN.forEach(([f])=>Object.entries(REC[f]).forEach(([k,q])=>{const n=cook[f]*q;if(TR[k])need[k]+=n;else use[k]+=n}));
+ INTER.forEach(([id])=>{const t=TR[id],miss=Math.max(0,Math.ceil(need[id]-c(id)-1e-9));const lots=Math.ceil(miss/t.o-1e-9);make[id]={lots,raw:lots*t.i,out:lots*t.o};use[t.r]+=lots*t.i});
+ let expPrep=0;INTER.forEach(([id])=>{expPrep+=make[id].out-make[id].raw});
+ BRUT.forEach(([id,,b])=>{const left=c(id)-use[id];urgent[id]=left<0?ceilTo(-left,b):0;const want=tgt[id]-left;order[id]=want>0?ceilTo(want,b):0});
+ const sum=a=>a.reduce((s,[id])=>s+c(id),0);
+ const now=sum(FIN)+sum(ACH)+sum(INTER)+sum(BRUT);
+ const urgentTot=BRUT.reduce((s,[id])=>s+urgent[id],0);
+ const orderTot=[...BRUT,...ACH].reduce((s,[id])=>s+order[id],0);
+ const cookTot=FIN.reduce((s,[id])=>s+cook[id],0);
+ // après : plats cuisinés, matières utilisées, intermédiaires consommés, commandes reçues
+ let after=0;
+ FIN.forEach(([id])=>after+=c(id)+cook[id]);ACH.forEach(([id])=>after+=c(id)+order[id]);
+ BRUT.forEach(([id])=>after+=c(id)-use[id]+order[id]);
+ INTER.forEach(([id])=>after+=Math.max(0,c(id)+make[id].out-Math.ceil(need[id]-1e-9)));
+ const peak=now+urgentTot+expPrep;
+ P={cook,bat,order,urgent,make,use,need,now,after,peak,expPrep,urgentTot,orderTot,cookTot};
+}
+
+// ---------- Affichage ----------
+function rowsHTML(){
+ const sec=(t,list,kind)=>`<tr class="sec"><td colspan="4">${t}</td></tr>`+list.map(([id])=>`<tr><td>${NAME[id]}</td><td class="num" id="tg_${id}"></td><td class="num"><input id="in_${id}" inputmode="numeric" aria-label="Stock actuel ${NAME[id]}" value="${cur[id]??''}"></td><td id="ac_${id}"></td></tr>`).join('');
+ $('rows').innerHTML=sec('Plats prêts cuisinés',FIN)+sec('Plats prêts achetés',ACH)+sec('Produits intermédiaires (découpés / cuits)',INTER)+sec('Matières premières',BRUT);
+ document.querySelectorAll('#rows input').forEach(el=>el.addEventListener('input',()=>{el.value=el.value.replace(/\D/g,'');const id=el.id.slice(3);if(el.value==='')delete cur[id];else cur[id]=+el.value;save(KC,cur);refresh()}));
+}
+function act(id,cls,txt){const e=$('ac_'+id);e.className=cls;e.textContent=txt}
+function refresh(){
+ targets();plan();
+ const tg=T.tgt,c=id=>+(cur[id]||0),filled=Object.keys(cur).length>0;
+ $('sub').textContent=`Capacité ${fmt(S.cap)} unités · cuisine tous les ${S.cycle} jour(s) · ${fmt(T.D)} plats consommés par jour`;
+ [...FIN,...ACH,...INTER,...BRUT].forEach(([id])=>$('tg_'+id).textContent=fmt(tg[id]));
+ FIN.forEach(([id,,b])=>{const d=c(id)-tg[id];if(P.cook[id])act(id,'s1',`À cuisiner : ${fmt(P.cook[id])} (${fmt(P.bat[id])} fournée${P.bat[id]>1?'s':''})`);else if(d>0)act(id,'s3',`Surplus : ${fmt(d)}`);else act(id,'s2','OK')});
+ ACH.forEach(([id])=>{const d=c(id)-tg[id];if(P.order[id])act(id,'s1',`À acheter : ${fmt(P.order[id])}`);else if(d>0)act(id,'s3',`Surplus : ${fmt(d)}`);else act(id,'s2','OK')});
+ INTER.forEach(([id])=>{const n=Math.ceil(P.need[id]-1e-9),m=P.make[id];act(id,'s4',n?`Besoin : ${fmt(n)}`+(m.lots?` · ${TR[id].v.toLowerCase()} ${fmt(m.raw)} ${NAME[TR[id].r].toLowerCase()}`:' · déjà en stock'):(c(id)?'À utiliser à la prochaine cuisine':'—'))});
+ BRUT.forEach(([id])=>{const left=c(id)-P.use[id],sur=left-tg[id];if(P.urgent[id])act(id,'s1',`À commander : ${fmt(P.order[id])} (dont ${fmt(P.urgent[id])} avant de cuisiner)`);else if(P.order[id])act(id,'s1',`À commander : ${fmt(P.order[id])}`);else if(sur>0)act(id,'s3',`Surplus : ${fmt(sur)}`);else act(id,'s2','OK')});
+ const fin=[...FIN,...ACH].reduce((s,[id])=>s+c(id),0),free=S.cap-P.now;
+ $('kTot').textContent=filled?`${fmt(P.now)} / ${fmt(S.cap)}`:'—';
+ $('kFree').textContent=filled?`${fmt(free)} (${fmt(T.B)})`:'—';
+ $('kFin').textContent=filled?fmt(fin):'—';
+ const days=Math.min(...[...FIN,...ACH].filter(([id])=>T.dem[id]>0).map(([id])=>c(id)/T.dem[id]));
+ $('kDays').textContent=filled?`${f1(days)} j`:'—';
+ const al=[];
+ if(T.F<=0)al.push(['red','Réglages impossibles : les matières premières et le tampon prennent toute la place. Réduis les jours entre deux sessions de cuisine.']);
+ if(!filled)al.push(['blue','Saisis ton stock actuel pour savoir quoi cuisiner et quoi commander.']);
+ else{
+  if(free<0)al.push(['red',`Stock dépassé de ${fmt(-free)} unités !`]);
+  else if(free<T.B)al.push(['amber',`Place libre trop juste : il manque ${fmt(T.B-free)} unités au tampon pour cuisiner tranquillement. Écoule les surplus ou cuisine fournée par fournée.`]);
+  if(days<T.C)al.push(['red',`Un plat sera en rupture dans ${f1(days)} jour(s) : cuisine maintenant.`]);
+  if(!al.length)al.push(['green','Tout va bien.']);
+ }
+ $('alerts').innerHTML=al.map(([k,t])=>`<p class="alert" style="color:var(--${k})">${t}</p>`).join('');
+ renderPlan(filled);renderObj();
+}
+function renderPlan(filled){
+ const o=[...BRUT,...ACH].filter(([id])=>P.order[id]);
+ const urg=BRUT.filter(([id])=>P.urgent[id]);
+ let h='';
+ if(!filled)h='<p class="note">Saisis d\'abord ton stock dans « Mon stock ».</p>';
+ else if(!o.length)h='<p class="s2">Rien à commander.</p>';
+ else{
+  if(urg.length)h+=`<h3>Tout de suite, avant de cuisiner</h3><ul>${urg.map(([id])=>`<li><b>${fmt(P.urgent[id])}</b> ${NAME[id]}</li>`).join('')}</ul><h3>Commande totale (urgence comprise)</h3>`;
+  h+=`<ul>${o.map(([id])=>`<li><b>${fmt(P.order[id])}</b> ${NAME[id]}</li>`).join('')}</ul><p class="note">Total : ${fmt(P.orderTot)} unités. Passe la commande de réassort <b>après</b> la cuisine, pour garder la place libre pendant que tu cuisines.</p>`;
+ }
+ $('order').innerHTML=h;
+ const prep=INTER.filter(([id])=>P.make[id].lots),cooks=FIN.filter(([id])=>P.cook[id]);
+ let k='';
+ if(!filled)k='<p class="note">Saisis d\'abord ton stock dans « Mon stock ».</p>';
+ else if(!cooks.length)k='<p class="s2">Rien à cuisiner : les plats prêts sont au niveau.</p>';
+ else{
+  if(prep.length)k+=`<h3>Préparer les intermédiaires</h3><ul>${prep.map(([id])=>{const m=P.make[id],t=TR[id];return`<li>${t.v} <b>${fmt(m.raw)}</b> ${NAME[t.r].toLowerCase()} → ${fmt(m.out)} ${NAME[id].toLowerCase()} (${fmt(m.lots)} lot${m.lots>1?'s':''})</li>`}).join('')}</ul>`;
+  k+=`<h3>Cuisiner</h3><ul>${cooks.map(([id])=>`<li><b>${fmt(P.bat[id])}</b> fournée${P.bat[id]>1?'s':''} de ${NAME[id]} → ${fmt(P.cook[id])}</li>`).join('')}</ul>`;
+ }
+ $('cook').innerHTML=k;
+ let s='';
+ if(filled){
+  const free=S.cap-P.now,ok=P.peak<=S.cap;
+  s=`<div class="kpis"><div class="kpi"><span>Maintenant</span><b class="big">${fmt(P.now)}</b></div><div class="kpi"><span>Pic si tu prépares tout d'abord</span><b class="big" style="color:var(--${ok?'green':'red'})">${fmt(P.peak)}</b></div><div class="kpi"><span>Après cuisine et commande</span><b class="big">${fmt(P.after)}</b></div><div class="kpi"><span>Place libre à la fin</span><b class="big">${fmt(S.cap-P.after)}</b></div></div>`;
+  s+=ok?`<p class="note">Même en préparant tous les intermédiaires d'un coup, le stock reste sous ${fmt(S.cap)}.</p>`
+   :`<p class="alert" style="color:var(--red)">Si tu découpes et cuis tout d'abord, tu dépasses de ${fmt(P.peak-S.cap)} unités. Travaille fournée par fournée : découpe une tomate, cuis 3 riz et 4 viandes, puis fais les noodles tout de suite, et recommence.</p>`;
+  s+=`<p class="note">Ordre conseillé : 1) commande seulement l'urgence s'il y en a ; 2) cuisine ; 3) passe la commande de réassort.</p>`;
+ }
+ $('space').innerHTML=s;
+}
+function renderObj(){
+ const t=T;
+ $('objSum').innerHTML=`<div class="kpis"><div class="kpi"><span>Plats prêts</span><b class="big">${fmt(t.Fs)}</b></div><div class="kpi"><span>Matières premières</span><b class="big">${fmt(t.R)}</b></div><div class="kpi"><span>Place libre (tampon)</span><b class="big">${fmt(t.free)}</b></div><div class="kpi"><span>Autonomie totale</span><b class="big">≈ ${f1(t.D?t.Fs/t.D+t.C:0)} j</b></div></div>`;
+ $('objFin').innerHTML=[...FIN,...ACH].map(([id])=>`<tr><td>${NAME[id]}</td><td class="num">${fmt(t.dem[id]*t.days)}</td><td class="num">${fmt(t.menuPart[id])}</td><td class="num">${fmt(t.b2bPart[id])}</td><td class="num">${f1(t.dem[id])}</td><td class="num"><b>${fmt(t.tgt[id])}</b></td><td class="num">${t.dem[id]?f1(t.tgt[id]/t.dem[id]):'—'}</td></tr>`).join('');
+ $('objRaw').innerHTML=BRUT.map(([id,,b])=>{const tr=Object.values(TR).find(x=>x.r===id);return`<tr><td>${NAME[id]}</td><td class="num">${f1(t.rawDay[id])}</td><td class="num"><b>${fmt(t.tgt[id])}</b></td><td class="num">${tr?`${tr.i} → ${tr.o}`:(b>1?`${b} → ${b}`:'—')}</td><td>${[...(USES[id]||[])].join(', ')}</td></tr>`}).join('');
+ const b2b=(t.b2bPart.np+t.b2bPart.soda),tot=t.D*t.days;
+ $('insights').innerHTML=[
+  `Les livraisons entreprises représentent <b>${Math.round(b2b/tot*100)} %</b> de tout ce qui sort : ${fmt(t.b2bPart.np)} noodles au poulet et ${fmt(t.b2bPart.soda)} sodas sur la période.`,
+  `Le Punk Soda (${f1(t.dem.soda)} par jour) et les Noodles au poulet (${f1(t.dem.np)} par jour) font à eux deux <b>${Math.round((t.dem.soda+t.dem.np)/t.D*100)} %</b> du stock de plats prêts.`,
+  `Un plat prêt prend toujours moins de place que ses ingrédients (1 noodle au poulet = 1,67 unité de matières). Il vaut donc mieux garder le stock en plats prêts et commander les matières juste avant de cuisiner.`,
+  `Plus les sessions de cuisine sont rapprochées, plus tu tiens longtemps : il faut moins de matières en attente et moins de tampon. Avec ${t.C} jour(s) entre deux sessions, le stock couvre environ ${f1(t.D?t.Fs/t.D+t.C:0)} jours.`,
+  `Le tampon de ${fmt(t.free)} unités sert surtout aux tomates (1 tomate donne 6 tranches, soit +5 unités) et au riz (3 riz donnent 6 noodles, soit +3).`
+ ].map(x=>`<li>${x}</li>`).join('');
+}
+function setHTML(){
+ const inp=(k,l)=>`<label>${l}<input data-s="${k}"></label>`;
+ $('setMenus').innerHTML=MENUS.map(([id,n,c])=>inp(id,`${n} <span class="note">(${Object.entries(c).map(([k,q])=>q+' '+NAME[k].toLowerCase()).join(', ')})</span>`)).join('');
+ $('setB2b').innerHTML=B2B.map(([id,n])=>inp('b2b_'+id,n)).join('');
+ document.querySelectorAll('[data-s]').forEach(el=>{el.inputMode='numeric';el.value=S[el.dataset.s];el.addEventListener('input',()=>{el.value=el.value.replace(/\D/g,'');S[el.dataset.s]=el.value===''?0:+el.value;save(KS,S);refresh()})});
+}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.t)));
+function tab(t){document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));['stock','plan','obj','set'].forEach(x=>$('t-'+x).hidden=x!==t)}
+$('goPlan').addEventListener('click',()=>tab('plan'));
+$('reset').addEventListener('click',()=>{cur={};save(KC,cur);document.querySelectorAll('#rows input').forEach(e=>e.value='');refresh()});
+$('defaults').addEventListener('click',()=>{S={...DEF};save(KS,S);setHTML();refresh()});
+$('copy').addEventListener('click',async()=>{
+ const txt=['À COMMANDER',$('order').innerText,'','À CUISINER',$('cook').innerText].join('\n');
+ try{await navigator.clipboard.writeText(txt);$('copied').textContent='Plan copié.'}catch(e){$('copied').textContent='Copie impossible ici.'}
 });
-calc();
+rowsHTML();setHTML();refresh();
 }
 </script>
 </body>

@@ -1,17 +1,21 @@
 # stock-punk
 
-Outil de gestion du stock de Punk Noodles (stock maximum : 21 000 unités).
+Appli de gestion du stock de Punk Noodles : quoi cuisiner, quoi commander, tout en gardant de la place libre pour cuisiner.
 
-## Utilisation
+Site : https://fred-b2.github.io/stock-punk/
 
-Ouvre `index.html` dans un navigateur (double-clic sur le fichier, ou via GitHub Pages).
+## Les 4 onglets
 
-- Chaque ligne rappelle l'objectif de stock pour un plat prêt ou une matière première.
-- Tape ton stock actuel : la page indique « À acheter », « À cuisiner (X fournées) », « Surplus » ou « OK ».
-- En haut : total stocké, plats prêts, matières premières et place libre, avec une alerte si le stock dépasse 21 000, si la place pour cuisiner est trop juste ou si les plats prêts passent sous le seuil de 12 309.
-- « Copier la liste d'achats » copie seulement ce qu'il faut acheter ou cuisiner.
-- Les chiffres saisis restent enregistrés dans le navigateur.
+- **Mon stock** : tape ton stock actuel (plats prêts, intermédiaires, matières premières). Chaque ligne dit « À cuisiner », « À commander », « Surplus » ou « OK ».
+- **Plan de cuisine et commande** : la liste de ce qu'il faut commander (dont l'urgence avant de cuisiner), les intermédiaires à préparer, les fournées à cuisiner, et la place prise pendant la cuisine.
+- **Objectifs et analyse** : le stock cible de chaque article, calculé à partir des ventes des menus et des livraisons entreprises.
+- **Réglages** : capacité, jours entre deux sessions de cuisine, marge du tampon, ventes de la période. Tout se recalcule.
 
-## Objectifs
+## Comment les objectifs sont calculés
 
-Basés sur les ventes des 30 derniers jours et une session de cuisine par semaine : environ 35 jours de plats prêts, 7 jours de matières premières et 1 850 unités de place libre pour la cuisine.
+1. Consommation par jour de chaque plat = menus vendus × composition + livraisons entreprises, divisé par la durée de la période.
+2. Matières premières = de quoi cuisiner N jours (N = jours entre deux sessions), arrondi aux lots de transformation.
+3. Place tampon = ce que gagnent les intermédiaires quand on les prépare (1 tomate → 6 tranches, 3 riz → 6 noodles, 1 salade → 6 feuilles) + la marge.
+4. Le reste de la capacité est rempli de plats prêts, au prorata de la consommation, arrondi aux fournées.
+
+Les chiffres saisis restent enregistrés dans le navigateur.
