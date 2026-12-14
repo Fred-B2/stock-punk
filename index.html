@@ -377,7 +377,7 @@ function level(id){
 function renderBars(){
  const filled=Object.keys(cur).length>0;
  $('nivNote').textContent=filled?'Niveaux calculés à partir de l\'onglet « Mon stock ». Les traits verticaux marquent les seuils orange et rouge.':'Saisis ton stock dans « Mon stock » pour remplir les barres.';
- LVL=LVL0.filter(([id])=>T.tgt[id]>0);
+ LVL=LVL0.filter(([id])=>T.tgt[id]>0).map(x=>[x,level(x[0]).pc]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]); // les plus en manque d'abord (tri stable : alphabétique à égalité)
  $('bars').innerHTML=[['',LVL]].map(([h,list])=>list.map(([id])=>{const L=level(id);const w=Math.min(100,L.pc);const mk=x=>L.t?`<span style="position:absolute;left:${Math.min(100,x/L.t*100)}%;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.35"></span>`:'';
   return`<div class="lv"><span>${NAME[id]}</span><div style="position:relative"><div class="tr" role="progressbar" aria-label="${NAME[id]}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(L.pc)}"><div class="fl" style="width:${w}%;background:var(--${L.st})"></div></div>${mk(L.oU)}${mk(L.rU)}</div><span class="pc"><b style="color:var(--${L.st})">${Math.round(L.pc)} %</b> · ${fmt(L.v)} / ${fmt(L.t)}</span></div>`}).join('')).join('');
 }
