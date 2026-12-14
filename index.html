@@ -42,6 +42,19 @@ input{font:16px Inter,sans-serif;width:100px;min-height:40px;padding:4px 8px;tex
 ol,ul{padding-left:22px}li{margin:3px 0}
 .set label{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}
 [hidden]{display:none!important}
+.lv{display:grid;grid-template-columns:minmax(130px,190px) 1fr minmax(170px,190px);gap:4px 12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.lv .tr{height:18px;border-radius:9px;background:var(--line);overflow:hidden}
+.lv .fl{height:100%;border-radius:9px;transition:width .3s}
+.lv .pc{text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:14px}
+.lv .pc b{font-size:16px}
+.lvh{font-family:"Space Grotesk",sans-serif;font-weight:600;margin:20px 0 4px;font-size:18px}
+.leg{display:flex;flex-wrap:wrap;gap:16px;font-size:14px;margin:8px 0}
+.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+#seuils{border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin:12px 0;background:var(--zone)}
+#seuils .row{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin:6px 0}
+#seuils input{width:80px}
+#seuils td input{width:90px}
+select{font:16px Inter,sans-serif;min-height:40px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
 </style>
 </head>
 <body>
@@ -52,6 +65,7 @@ ol,ul{padding-left:22px}li{margin:3px 0}
 <div class="wrap">
 <nav role="tablist">
 <button role="tab" data-t="stock" aria-selected="true">Mon stock</button>
+<button role="tab" data-t="niv" aria-selected="false">Niveaux</button>
 <button role="tab" data-t="plan" aria-selected="false">Plan de cuisine et commande</button>
 <button role="tab" data-t="obj" aria-selected="false">Objectifs et analyse</button>
 <button role="tab" data-t="set" aria-selected="false">Réglages</button>
@@ -74,6 +88,30 @@ ol,ul{padding-left:22px}li{margin:3px 0}
 <thead><tr><th>Article</th><th class="num">Objectif</th><th class="num">Stock actuel</th><th>Action</th></tr></thead>
 <tbody id="rows"></tbody>
 </table></div>
+</section>
+
+<section id="t-niv" hidden>
+<div class="bar">
+<button id="seuilsBtn" aria-expanded="false">⚙ Seuils d'alerte</button>
+<button class="pri" id="png">Télécharger l'image 16:9</button>
+</div>
+<div id="seuils" hidden>
+<p class="note" style="margin-top:0">La barre passe en orange puis en rouge quand le stock descend sous ces seuils. Choisis un pourcentage de l'objectif ou un nombre d'unités.</p>
+<div class="row">
+<label>Exprimer les seuils en <select id="sMode"><option value="pct">% de l'objectif</option><option value="u">unités</option></select></label>
+</div>
+<div class="row" id="sPct">
+<label>Orange sous <input id="sO" inputmode="numeric"> %</label>
+<label>Rouge sous <input id="sR" inputmode="numeric"> %</label>
+</div>
+<div id="sU" class="scroll" hidden>
+<table><thead><tr><th>Article</th><th class="num">Objectif</th><th class="num">Orange sous</th><th class="num">Rouge sous</th></tr></thead><tbody id="sRows"></tbody></table>
+<p class="note">Une case vide reprend le pourcentage (<span id="sPctTxt"></span>).</p>
+</div>
+</div>
+<div class="leg"><span><i style="background:var(--green)"></i>Bon niveau</span><span><i style="background:var(--amber)"></i>Bas</span><span><i style="background:var(--red)"></i>Trop bas</span><span><i style="background:var(--blue)"></i>Au-dessus de l'objectif</span></div>
+<p class="note" id="nivNote"></p>
+<div id="bars"></div>
 </section>
 
 <section id="t-plan" hidden>
@@ -227,7 +265,7 @@ function refresh(){
   if(!al.length)al.push(['green','Tout va bien.']);
  }
  $('alerts').innerHTML=al.map(([k,t])=>`<p class="alert" style="color:var(--${k})">${t}</p>`).join('');
- renderPlan(filled);renderObj();
+ renderPlan(filled);renderObj();if(typeof renderBars==='function')renderBars();
 }
 function renderPlan(filled){
  const o=[...BRUT,...ACH].filter(([id])=>P.order[id]);
@@ -280,13 +318,78 @@ function setHTML(){
  document.querySelectorAll('[data-s]').forEach(el=>{el.inputMode='numeric';el.value=S[el.dataset.s];el.addEventListener('input',()=>{el.value=el.value.replace(/\D/g,'');S[el.dataset.s]=el.value===''?0:+el.value;save(KS,S);refresh()})});
 }
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.t)));
-function tab(t){document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));['stock','plan','obj','set'].forEach(x=>$('t-'+x).hidden=x!==t)}
+function tab(t){document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));['stock','niv','plan','obj','set'].forEach(x=>$('t-'+x).hidden=x!==t)}
 $('goPlan').addEventListener('click',()=>tab('plan'));
 $('reset').addEventListener('click',()=>{cur={};save(KC,cur);document.querySelectorAll('#rows input').forEach(e=>e.value='');refresh()});
 $('defaults').addEventListener('click',()=>{S={...DEF};save(KS,S);setHTML();refresh()});
 $('copy').addEventListener('click',async()=>{
  const txt=['À COMMANDER',$('order').innerText,'','À CUISINER',$('cook').innerText].join('\n');
  try{await navigator.clipboard.writeText(txt);$('copied').textContent='Plan copié.'}catch(e){$('copied').textContent='Copie impossible ici.'}
+});
+
+// ---------- Niveaux ----------
+const KT='punk-seuils-v1';
+let TH={mode:'pct',o:50,r:25,items:{},...load(KT)};
+const LV=[['Plats prêts',[...FIN,...ACH]],['Matières premières',BRUT]];
+function level(id){
+ const t=T.tgt[id],v=+(cur[id]||0),it=TH.items[id]||{};
+ const pc=t?v/t*100:0;
+ const useU=TH.mode==='u';
+ const oU=useU&&it.o!=null&&it.o!==''?+it.o:t*(+TH.o||0)/100;
+ const rU=useU&&it.r!=null&&it.r!==''?+it.r:t*(+TH.r||0)/100;
+ const st=v>t?'blue':v<=rU?'red':v<=oU?'amber':'green';
+ return{t,v,pc,st,oU,rU};
+}
+function renderBars(){
+ const filled=Object.keys(cur).length>0;
+ $('nivNote').textContent=filled?'Niveaux calculés à partir de l\'onglet « Mon stock ». Les traits verticaux marquent les seuils orange et rouge.':'Saisis ton stock dans « Mon stock » pour remplir les barres.';
+ $('bars').innerHTML=LV.map(([h,list])=>`<div class="lvh">${h}</div>`+list.map(([id])=>{const L=level(id);const w=Math.min(100,L.pc);const mk=x=>L.t?`<span style="position:absolute;left:${Math.min(100,x/L.t*100)}%;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.35"></span>`:'';
+  return`<div class="lv"><span>${NAME[id]}</span><div style="position:relative"><div class="tr" role="progressbar" aria-label="${NAME[id]}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(L.pc)}"><div class="fl" style="width:${w}%;background:var(--${L.st})"></div></div>${mk(L.oU)}${mk(L.rU)}</div><span class="pc"><b style="color:var(--${L.st})">${Math.round(L.pc)} %</b> · ${fmt(L.v)} / ${fmt(L.t)}</span></div>`}).join('')).join('');
+}
+function seuilsHTML(){
+ $('sMode').value=TH.mode;$('sO').value=TH.o;$('sR').value=TH.r;
+ $('sU').hidden=TH.mode!=='u';
+ $('sPctTxt').textContent=`orange ${TH.o} %, rouge ${TH.r} %`;
+ $('sRows').innerHTML=LV.map(([h,list])=>`<tr class="sec"><td colspan="4">${h}</td></tr>`+list.map(([id])=>{const it=TH.items[id]||{};return`<tr><td>${NAME[id]}</td><td class="num">${fmt(T.tgt[id])}</td><td class="num"><input data-th="${id}:o" inputmode="numeric" value="${it.o??''}" placeholder="${fmt(T.tgt[id]*TH.o/100)}" aria-label="Seuil orange ${NAME[id]}"></td><td class="num"><input data-th="${id}:r" inputmode="numeric" value="${it.r??''}" placeholder="${fmt(T.tgt[id]*TH.r/100)}" aria-label="Seuil rouge ${NAME[id]}"></td></tr>`}).join('')).join('');
+ document.querySelectorAll('[data-th]').forEach(el=>el.addEventListener('input',()=>{el.value=el.value.replace(/\D/g,'');const[id,k]=el.dataset.th.split(':');TH.items[id]=TH.items[id]||{};if(el.value==='')delete TH.items[id][k];else TH.items[id][k]=+el.value;save(KT,TH);renderBars()}));
+}
+$('seuilsBtn').addEventListener('click',()=>{const p=$('seuils');p.hidden=!p.hidden;$('seuilsBtn').setAttribute('aria-expanded',!p.hidden);if(!p.hidden)seuilsHTML()});
+$('sMode').addEventListener('change',e=>{TH.mode=e.target.value;save(KT,TH);seuilsHTML();renderBars()});
+[['sO','o'],['sR','r']].forEach(([el,k])=>$(el).addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'');TH[k]=+e.target.value||0;save(KT,TH);$('sPctTxt').textContent=`orange ${TH.o} %, rouge ${TH.r} %`;if(TH.mode==='u')seuilsHTML();renderBars()}));
+
+// ---------- Image 16:9 ----------
+$('png').addEventListener('click',async()=>{
+ await document.fonts.ready;
+ const W=1920,H=1080,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
+ const C={bg:'#0a0d18',ink:'#eef0f6',dim:'#9aa3c0',line:'#262e4a',green:'#3fbf6a',amber:'#ffa733',red:'#ff5c5c',blue:'#6f8fff',co:'#1240e0'};
+ g.fillStyle=C.bg;g.fillRect(0,0,W,H);
+ g.fillStyle=C.co;g.fillRect(0,0,W,150);
+ g.fillStyle='#fff';g.font='600 58px "Space Grotesk",Inter,sans-serif';g.textBaseline='middle';g.fillText('Punk Noodles · État des stocks',64,62);
+ const d=new Date();g.font='400 26px Inter,sans-serif';g.globalAlpha=.9;
+ g.fillText(d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' à '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}),64,118);g.globalAlpha=1;
+ const tot=P.now,free=S.cap-tot;
+ g.textAlign='right';g.font='600 40px "Space Grotesk",Inter,sans-serif';g.fillText(`${fmt(tot)} / ${fmt(S.cap)}`,W-64,62);
+ g.font='400 26px Inter,sans-serif';g.fillText(`Place libre : ${fmt(free)} (tampon visé ${fmt(T.B)})`,W-64,118);g.textAlign='left';
+ const cols=[[64,LV[0]],[1000,LV[1]]],cw=856,top=200,rh=78;
+ const col={green:C.green,amber:C.amber,red:C.red,blue:C.blue};
+ const counts={green:0,amber:0,red:0,blue:0};
+ cols.forEach(([x,[h,list]])=>{
+  g.fillStyle=C.ink;g.font='600 32px "Space Grotesk",Inter,sans-serif';g.fillText(h,x,top);
+  list.forEach(([id],i)=>{const L=level(id);counts[L.st]++;const y=top+56+i*rh;
+   g.fillStyle=C.ink;g.font='600 24px Inter,sans-serif';g.fillText(NAME[id],x,y);
+   g.textAlign='right';g.fillStyle=col[L.st];g.font='600 26px Inter,sans-serif';g.fillText(Math.round(L.pc)+' %',x+cw,y);
+   g.fillStyle=C.dim;g.font='400 20px Inter,sans-serif';g.fillText(`${fmt(L.v)} / ${fmt(L.t)}`,x+cw-90,y+2);g.textAlign='left';
+   const by=y+20,bh=18;const rr=(X,Y,w,hh,r)=>{g.beginPath();g.roundRect(X,Y,w,hh,r);g.fill()};
+   g.fillStyle=C.line;rr(x,by,cw,bh,9);
+   const w=Math.min(1,L.pc/100)*cw;if(w>0){g.fillStyle=col[L.st];rr(x,by,Math.max(w,bh),bh,9)}
+   g.fillStyle='rgba(238,240,246,.45)';[L.oU,L.rU].forEach(v=>{if(L.t){const mx=x+Math.min(1,v/L.t)*cw;g.fillRect(mx-1,by-4,2,bh+8)}});
+  });
+ });
+ // légende et résumé
+ const ly=H-44;let lx=64;g.font='400 22px Inter,sans-serif';
+ [['green','Bon niveau'],['amber','Bas'],['red','Trop bas'],['blue','Au-dessus de l\'objectif']].forEach(([k,t])=>{g.fillStyle=col[k];g.beginPath();g.roundRect(lx,ly-9,18,18,4);g.fill();g.fillStyle=C.ink;const s=`${t} (${counts[k]})`;g.fillText(s,lx+28,ly);lx+=28+g.measureText(s).width+40});
+ g.textAlign='right';g.fillStyle=C.dim;g.fillText(TH.mode==='u'?'Seuils en unités':`Seuils : orange sous ${TH.o} %, rouge sous ${TH.r} %`,W-64,ly);
+ const a=document.createElement('a');a.download=`stock-punk-${d.toISOString().slice(0,10)}.png`;a.href=cv.toDataURL('image/png');document.body.appendChild(a);a.click();a.remove();
 });
 rowsHTML();setHTML();refresh();
 }
