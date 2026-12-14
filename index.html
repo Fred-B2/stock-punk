@@ -77,9 +77,9 @@ select{font:16px Inter,sans-serif;min-height:40px;padding:4px 8px;border:1px sol
 <nav role="tablist">
 <button role="tab" data-t="stock" aria-selected="true">Mon stock</button>
 <button role="tab" data-t="niv" aria-selected="false">Niveaux</button>
-<button role="tab" data-t="hist" aria-selected="false">Historique</button>
 <button role="tab" data-t="plan" aria-selected="false">Plan de cuisine et commande</button>
 <button role="tab" data-t="obj" aria-selected="false">Objectifs et analyse</button>
+<button role="tab" data-t="hist" aria-selected="false">Historique</button>
 <button role="tab" data-t="set" aria-selected="false">Réglages</button>
 </nav>
 
@@ -137,16 +137,16 @@ select{font:16px Inter,sans-serif;min-height:40px;padding:4px 8px;border:1px sol
 <div id="histEmpty" class="alert" style="color:var(--blue)" hidden>Aucun relevé pour l'instant. Remplis ton stock, puis clique sur « Enregistrer le relevé du jour ». Les graphiques apparaissent dès le 2e relevé.</div>
 <div id="histBody">
 <div class="kpis" id="histKpi"></div>
+<div class="grid2">
+<div><h2>Ventes des menus</h2><p class="note">Menus vendus sur la période, d'après les Réglages.</p><div class="viz" id="cMenus"></div></div>
+<div><h2>Livraisons entreprises</h2><p class="note">Unités livrées sur la période, d'après les Réglages.</p><div class="viz" id="cB2b"></div></div>
+</div>
 <h2>Occupation du stock</h2>
 <p class="note">Répartition des 21 000 unités à chaque relevé. Le trait pointillé marque la capacité.</p>
 <div class="viz" id="cStock"></div>
 <h2>Stock d'un article</h2>
 <label class="note">Article : <select id="hItem"></select></label>
 <div class="viz" id="cItem"></div>
-<div class="grid2">
-<div><h2>Ventes des menus</h2><p class="note">Menus vendus sur la période, d'après les Réglages.</p><div class="viz" id="cMenus"></div></div>
-<div><h2>Livraisons entreprises</h2><p class="note">Unités livrées sur la période, d'après les Réglages.</p><div class="viz" id="cB2b"></div></div>
-</div>
 <h2>Tous les relevés</h2>
 <div class="scroll"><table><thead><tr><th>Date</th><th class="num">Stock total</th><th class="num">Plats prêts</th><th class="num">Matières</th><th class="num">Préparés</th><th class="num">En attente</th><th class="num">Menus vendus</th><th class="num">Livraisons</th><th></th></tr></thead><tbody id="hRows"></tbody></table></div>
 </div>
@@ -395,7 +395,7 @@ function setHTML(){
  document.querySelectorAll('[data-s]').forEach(el=>{el.inputMode='numeric';el.value=S[el.dataset.s];el.addEventListener('input',()=>{el.value=el.value.replace(/\D/g,'');S[el.dataset.s]=el.value===''?0:+el.value;save(KS,S);refresh()})});
 }
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.t)));
-function tab(t){document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));['stock','niv','hist','plan','obj','set'].forEach(x=>$('t-'+x).hidden=x!==t)}
+function tab(t){document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));['stock','niv','plan','obj','hist','set'].forEach(x=>$('t-'+x).hidden=x!==t)}
 $('goPlan').addEventListener('click',()=>tab('plan'));
 $('reset').addEventListener('click',()=>{cur={};save(KC,cur);document.querySelectorAll('#rows input').forEach(e=>e.value='');refresh()});
 $('defaults').addEventListener('click',()=>{S={...DEF};save(KS,S);setHTML();refresh()});
