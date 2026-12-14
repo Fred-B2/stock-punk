@@ -170,6 +170,7 @@ const TR={tranche:{r:'tomate',i:1,o:6,v:'Découper'},feuille:{r:'salade',i:1,o:6
 const MENUS=[['okina','Menu Okina',{croissant:1,cafe:1,ng:2,soda:3}],['tori','Menu Tori',{np:1,nf:1,soda:3}],['pekinois','Menu Pekinois',{nl:1,soda:2}],['anti','Anti-dégoût',{milkshake:3,croissant:2}],['partenaires','Menu Partenaires',{np:3,soda:3}]];
 const B2B=[['np','Noodles au poulet'],['soda','Punk Soda']];
 const DEF={cap:21000,cycle:2,marge:10,days:30,okina:354,tori:938,pekinois:102,anti:49,partenaires:873,b2b_np:12322,b2b_soda:15425};
+const ABC=l=>[...l].sort((a,b)=>a[1].localeCompare(b[1],'fr',{sensitivity:'base'}));
 const NAME={};[...FIN,...ACH,...INTER,...BRUT].forEach(a=>NAME[a[0]]=a[1]);
 const BATCH={};[...FIN,...ACH,...BRUT].forEach(a=>BATCH[a[0]]=a[2]);
 const USES={};Object.entries(REC).forEach(([f,r])=>Object.keys(r).forEach(k=>{const raw=TR[k]?TR[k].r:k;(USES[raw]=USES[raw]||new Set).add(NAME[f])}));
@@ -235,8 +236,8 @@ function plan(){
 
 // ---------- Affichage ----------
 function rowsHTML(){
- const sec=(t,list,kind)=>`<tr class="sec"><td colspan="4">${t}</td></tr>`+list.map(([id])=>`<tr><td>${NAME[id]}</td><td class="num" id="tg_${id}"></td><td class="num"><input id="in_${id}" inputmode="numeric" aria-label="Stock actuel ${NAME[id]}" value="${cur[id]??''}"></td><td id="ac_${id}"></td></tr>`).join('');
- $('rows').innerHTML=sec('Plats prêts cuisinés',FIN)+sec('Plats prêts achetés',ACH)+sec('Produits intermédiaires (découpés / cuits)',INTER)+sec('Matières premières',BRUT);
+ const sec=(t,list)=>list.map(([id])=>`<tr><td>${NAME[id]}</td><td class="num" id="tg_${id}"></td><td class="num"><input id="in_${id}" inputmode="numeric" aria-label="Stock actuel ${NAME[id]}" value="${cur[id]??''}"></td><td id="ac_${id}"></td></tr>`).join('');
+ $('rows').innerHTML=sec('',ABC([...FIN,...ACH,...INTER,...BRUT]));
  document.querySelectorAll('#rows input').forEach(el=>el.addEventListener('input',()=>{el.value=el.value.replace(/\D/g,'');const id=el.id.slice(3);if(el.value==='')delete cur[id];else cur[id]=+el.value;save(KC,cur);refresh()}));
 }
 function act(id,cls,txt){const e=$('ac_'+id);e.className=cls;e.textContent=txt}
@@ -330,7 +331,7 @@ $('copy').addEventListener('click',async()=>{
 // ---------- Niveaux ----------
 const KT='punk-seuils-v1';
 let TH={mode:'pct',o:50,r:25,items:{},...load(KT)};
-const LV=[['Plats prêts',[...FIN,...ACH]],['Matières premières',BRUT]];
+const LVL=ABC([...FIN,...ACH,...BRUT]),LV=[['',LVL]];
 function level(id){
  const t=T.tgt[id],v=+(cur[id]||0),it=TH.items[id]||{};
  const pc=t?v/t*100:0;
@@ -343,14 +344,14 @@ function level(id){
 function renderBars(){
  const filled=Object.keys(cur).length>0;
  $('nivNote').textContent=filled?'Niveaux calculés à partir de l\'onglet « Mon stock ». Les traits verticaux marquent les seuils orange et rouge.':'Saisis ton stock dans « Mon stock » pour remplir les barres.';
- $('bars').innerHTML=LV.map(([h,list])=>`<div class="lvh">${h}</div>`+list.map(([id])=>{const L=level(id);const w=Math.min(100,L.pc);const mk=x=>L.t?`<span style="position:absolute;left:${Math.min(100,x/L.t*100)}%;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.35"></span>`:'';
+ $('bars').innerHTML=LV.map(([h,list])=>list.map(([id])=>{const L=level(id);const w=Math.min(100,L.pc);const mk=x=>L.t?`<span style="position:absolute;left:${Math.min(100,x/L.t*100)}%;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.35"></span>`:'';
   return`<div class="lv"><span>${NAME[id]}</span><div style="position:relative"><div class="tr" role="progressbar" aria-label="${NAME[id]}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(L.pc)}"><div class="fl" style="width:${w}%;background:var(--${L.st})"></div></div>${mk(L.oU)}${mk(L.rU)}</div><span class="pc"><b style="color:var(--${L.st})">${Math.round(L.pc)} %</b> · ${fmt(L.v)} / ${fmt(L.t)}</span></div>`}).join('')).join('');
 }
 function seuilsHTML(){
  $('sMode').value=TH.mode;$('sO').value=TH.o;$('sR').value=TH.r;
  $('sU').hidden=TH.mode!=='u';
  $('sPctTxt').textContent=`orange ${TH.o} %, rouge ${TH.r} %`;
- $('sRows').innerHTML=LV.map(([h,list])=>`<tr class="sec"><td colspan="4">${h}</td></tr>`+list.map(([id])=>{const it=TH.items[id]||{};return`<tr><td>${NAME[id]}</td><td class="num">${fmt(T.tgt[id])}</td><td class="num"><input data-th="${id}:o" inputmode="numeric" value="${it.o??''}" placeholder="${fmt(T.tgt[id]*TH.o/100)}" aria-label="Seuil orange ${NAME[id]}"></td><td class="num"><input data-th="${id}:r" inputmode="numeric" value="${it.r??''}" placeholder="${fmt(T.tgt[id]*TH.r/100)}" aria-label="Seuil rouge ${NAME[id]}"></td></tr>`}).join('')).join('');
+ $('sRows').innerHTML=LV.map(([h,list])=>list.map(([id])=>{const it=TH.items[id]||{};return`<tr><td>${NAME[id]}</td><td class="num">${fmt(T.tgt[id])}</td><td class="num"><input data-th="${id}:o" inputmode="numeric" value="${it.o??''}" placeholder="${fmt(T.tgt[id]*TH.o/100)}" aria-label="Seuil orange ${NAME[id]}"></td><td class="num"><input data-th="${id}:r" inputmode="numeric" value="${it.r??''}" placeholder="${fmt(T.tgt[id]*TH.r/100)}" aria-label="Seuil rouge ${NAME[id]}"></td></tr>`}).join('')).join('');
  document.querySelectorAll('[data-th]').forEach(el=>el.addEventListener('input',()=>{el.value=el.value.replace(/\D/g,'');const[id,k]=el.dataset.th.split(':');TH.items[id]=TH.items[id]||{};if(el.value==='')delete TH.items[id][k];else TH.items[id][k]=+el.value;save(KT,TH);renderBars()}));
 }
 $('seuilsBtn').addEventListener('click',()=>{const p=$('seuils');p.hidden=!p.hidden;$('seuilsBtn').setAttribute('aria-expanded',!p.hidden);if(!p.hidden)seuilsHTML()});
@@ -370,11 +371,10 @@ $('png').addEventListener('click',async()=>{
  const tot=P.now,free=S.cap-tot;
  g.textAlign='right';g.font='600 40px "Space Grotesk",Inter,sans-serif';g.fillText(`${fmt(tot)} / ${fmt(S.cap)}`,W-64,62);
  g.font='400 26px Inter,sans-serif';g.fillText(`Place libre : ${fmt(free)} (tampon visé ${fmt(T.B)})`,W-64,118);g.textAlign='left';
- const cols=[[64,LV[0]],[1000,LV[1]]],cw=856,top=200,rh=78;
+ const half=Math.ceil(LVL.length/2),cols=[[64,['',LVL.slice(0,half)]],[1000,['',LVL.slice(half)]]],cw=856,top=150,rh=86;
  const col={green:C.green,amber:C.amber,red:C.red,blue:C.blue};
  const counts={green:0,amber:0,red:0,blue:0};
  cols.forEach(([x,[h,list]])=>{
-  g.fillStyle=C.ink;g.font='600 32px "Space Grotesk",Inter,sans-serif';g.fillText(h,x,top);
   list.forEach(([id],i)=>{const L=level(id);counts[L.st]++;const y=top+56+i*rh;
    g.fillStyle=C.ink;g.font='600 24px Inter,sans-serif';g.fillText(NAME[id],x,y);
    g.textAlign='right';g.fillStyle=col[L.st];g.font='600 26px Inter,sans-serif';g.fillText(Math.round(L.pc)+' %',x+cw,y);
