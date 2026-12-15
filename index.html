@@ -138,8 +138,8 @@ select{font:16px Inter,sans-serif;min-height:40px;padding:4px 8px;border:1px sol
 <div id="histBody">
 <div class="kpis" id="histKpi"></div>
 <div class="grid2">
-<div><h2>Ventes des menus</h2><p class="note">Menus vendus sur la période, d'après les Réglages.</p><div class="viz" id="cMenus"></div></div>
-<div><h2>Livraisons entreprises</h2><p class="note">Unités livrées sur la période, d'après les Réglages.</p><div class="viz" id="cB2b"></div></div>
+<div><h2>Ventes des menus</h2><p class="note">Menus vendus par jour, en moyenne sur la période saisie dans les Réglages.</p><div class="viz" id="cMenus"></div></div>
+<div><h2>Livraisons entreprises</h2><p class="note">Unités livrées par jour, en moyenne sur la période saisie dans les Réglages.</p><div class="viz" id="cB2b"></div></div>
 </div>
 <h2>Occupation du stock</h2>
 <p class="note">Répartition des 21 000 unités à chaque relevé. Le trait pointillé marque la capacité.</p>
@@ -171,7 +171,7 @@ select{font:16px Inter,sans-serif;min-height:40px;padding:4px 8px;border:1px sol
 <section id="t-obj" hidden>
 <div id="objSum"></div>
 <h2>Plats prêts</h2>
-<div class="scroll"><table><thead><tr><th>Produit</th><th class="num">Conso / 30 j</th><th class="num">dont menus</th><th class="num">dont entreprises</th><th class="num">Conso / jour</th><th class="num">Objectif</th><th class="num">Jours couverts</th></tr></thead><tbody id="objFin"></tbody></table></div>
+<div class="scroll"><table><thead><tr><th>Produit</th><th class="num">Dernière période</th><th class="num">dont menus</th><th class="num">dont entreprises</th><th class="num">Conso / jour (moyenne)</th><th class="num">Variation / jour</th><th class="num">Objectif</th><th class="num">Jours couverts</th></tr></thead><tbody id="objFin"></tbody></table></div>
 <h2>Matières premières</h2>
 <div class="scroll"><table><thead><tr><th>Matière</th><th class="num">Conso / jour</th><th class="num">Objectif</th><th class="num">Lot de transfo.</th><th>Sert à</th></tr></thead><tbody id="objRaw"></tbody></table></div>
 <h2>À retenir</h2>
@@ -188,7 +188,10 @@ select{font:16px Inter,sans-serif;min-height:40px;padding:4px 8px;border:1px sol
 <label>Marge sur la place tampon (%)<input data-s="marge"></label>
 <label>Viande gardée déjà cuite (%)<input data-s="prepViande"></label>
 <label>Tomates, salade et riz gardés déjà préparés (%)<input data-s="prep"></label>
-<label>Période des ventes (jours)<input data-s="days"></label>
+<label>Nombre de jours couverts par les ventes saisies<input data-s="days"></label>
+<label>Périodes prises en compte pour la moyenne<input data-s="nPer"></label>
+<label>Prudence face aux variations (%)<input data-s="prudence"></label>
+<p class="note">Saisis à droite les ventes de la période (par exemple les 7 derniers jours) et enregistre un relevé chaque semaine. L'appli fait une moyenne des dernières périodes, en donnant plus de poids aux plus récentes. Elle ajoute du stock aux articles dont les ventes varient beaucoup : à 100 %, elle ajoute un écart type ; à 0 %, elle n'en tient pas compte.</p>
 </div>
 <div>
 <h3>Menus vendus sur la période</h3>
@@ -213,8 +216,8 @@ const BRUT=[['riz','Riz',3],['viande','Viande crue',4],['tomate','Tomate',1],['s
 const REC={np:{noodle:1,viandecuite:1,tranche:1},nf:{noodle:1,chair:.5,tranche:1.5,algue:.5},ng:{noodle:1,algue:1,gibier:.5,oeuf:.5},nl:{noodle:1,tranche:1.5,feuille:1,mais:1},soda:{gobelet:1}};
 const TR={tranche:{r:'tomate',i:1,o:6,v:'Découper'},feuille:{r:'salade',i:1,o:6,v:'Découper'},noodle:{r:'riz',i:3,o:6,v:'Cuire'},viandecuite:{r:'viande',i:4,o:4,v:'Cuire'}};
 const MENUS=[['okina','Menu Okina',{croissant:1,cafe:1,ng:2,soda:3}],['tori','Menu Tori',{np:1,nf:1,soda:3}],['pekinois','Menu Pekinois',{nl:1,soda:2}],['anti','Anti-dégoût',{milkshake:3,croissant:2}],['partenaires','Menu Partenaires',{np:3,soda:3}]];
-const B2B=[['np','Noodles au poulet'],['soda','Punk Soda']];
-const DEF={cap:21000,cycle:2,marge:10,prep:50,prepViande:100,days:30,okina:354,tori:938,pekinois:102,anti:49,partenaires:873,b2b_np:12322,b2b_soda:15425};
+const B2B=[['np','Noodles au poulet'],['nf','Noodles au poisson'],['ng','Noodles au gibier'],['nl','Noodles aux légumes'],['soda','Punk Soda']];
+const DEF={cap:21000,cycle:2,marge:10,prep:50,prepViande:100,days:30,okina:354,tori:938,pekinois:102,anti:49,partenaires:873,b2b_np:12322,b2b_nf:0,b2b_ng:0,b2b_nl:0,b2b_soda:15425,nPer:4,prudence:100};
 const ABC=l=>[...l].sort((a,b)=>a[1].localeCompare(b[1],'fr',{sensitivity:'base'}));
 const NAME={};[...FIN,...ACH,...INTER,...BRUT].forEach(a=>NAME[a[0]]=a[1]);
 const BATCH={};[...FIN,...ACH,...BRUT].forEach(a=>BATCH[a[0]]=a[2]);
@@ -231,13 +234,26 @@ const $=id=>document.getElementById(id);
 
 // ---------- Objectifs ----------
 let T; // résultat du calcul des objectifs
+// Périodes de ventes : celles des relevés (sans doublon) puis les Réglages actuels
+function periods(){
+ const sig=r=>JSON.stringify([r.days,r.menus,r.b2b]);
+ const cur0={days:+S.days||30,menus:{},b2b:{}};MENUS.forEach(([id])=>cur0.menus[id]=+S[id]||0);B2B.forEach(([id])=>cur0.b2b[id]=+S['b2b_'+id]||0);
+ const out=[];(typeof H!=='undefined'?H:[]).forEach(r=>{if(r.menus&&(!out.length||sig(out[out.length-1])!==sig(r)))out.push({days:r.days||30,menus:r.menus,b2b:r.b2b||{},d:r.d})});
+ if(!out.length||sig(out[out.length-1])!==sig(cur0))out.push(cur0);
+ return out.slice(-Math.max(1,+S.nPer||1));
+}
+function perDay(r){
+ const m={},b={};[...FIN,...ACH].forEach(([id])=>{m[id]=0;b[id]=0});
+ MENUS.forEach(([id,,c])=>Object.entries(c).forEach(([k,q])=>{m[k]+=q*(+r.menus[id]||0)}));
+ B2B.forEach(([id])=>{b[id]+=+r.b2b[id]||0});
+ const d=Math.max(1,+r.days||30),o={};Object.keys(m).forEach(k=>o[k]=(m[k]+b[k])/d);return{o,m,b};
+}
 function targets(){
- const dem={},menuPart={},b2bPart={};
- [...FIN,...ACH].forEach(([id])=>{dem[id]=0;menuPart[id]=0;b2bPart[id]=0});
- MENUS.forEach(([id,,c])=>Object.entries(c).forEach(([k,q])=>{menuPart[k]+=q*(+S[id]||0)}));
- B2B.forEach(([id])=>{b2bPart[id]+=+S['b2b_'+id]||0});
- const days=Math.max(1,+S.days||30);
- Object.keys(dem).forEach(k=>dem[k]=(menuPart[k]+b2bPart[k])/days);
+ const per=periods(),pd=per.map(perDay),n=pd.length;
+ const last=pd[n-1],menuPart=last.m,b2bPart=last.b,days=Math.max(1,+per[n-1].days||30);
+ const dem={},sd={},alloc={},z=Math.max(0,+S.prudence||0)/100;
+ const w=pd.map((_,i)=>i+1),ws=w.reduce((a,b)=>a+b,0);
+ [...FIN,...ACH].forEach(([id])=>{dem[id]=pd.reduce((a,p,i)=>a+p.o[id]*w[i],0)/ws;const mu=pd.reduce((a,p)=>a+p.o[id],0)/n;sd[id]=n>1?Math.sqrt(pd.reduce((a,p)=>a+(p.o[id]-mu)**2,0)/(n-1)):0;alloc[id]=dem[id]+z*sd[id]});
  const rawDay={};BRUT.forEach(([id])=>rawDay[id]=0);
  FIN.forEach(([f])=>Object.entries(REC[f]).forEach(([k,q])=>{if(TR[k])rawDay[TR[k].r]+=dem[f]*q*TR[k].i/TR[k].o;else rawDay[k]+=dem[f]*q}));
  const C=Math.max(0,+S.cycle||0),tgt={};
@@ -249,10 +265,10 @@ function targets(){
  Object.values(TR).forEach(t=>exp+=tgt[t.r]*(t.o-t.i)/t.i);
  const B=Math.ceil(exp*(1+(+S.marge||0)/100));
  const F=(+S.cap||0)-R-B;
- const D=[...FIN,...ACH].reduce((s,[id])=>s+dem[id],0);
- let Fs=0;[...FIN,...ACH].forEach(([id,,b])=>{tgt[id]=F>0&&D>0?floorTo(F*dem[id]/D,b):0;Fs+=tgt[id]});
+ const D=[...FIN,...ACH].reduce((s,[id])=>s+dem[id],0),DA=[...FIN,...ACH].reduce((s,[id])=>s+alloc[id],0);
+ let Fs=0;[...FIN,...ACH].forEach(([id,,b])=>{tgt[id]=F>0&&DA>0?floorTo(F*alloc[id]/DA,b):0;Fs+=tgt[id]});
  const free=(+S.cap||0)-R-Fs;
- T={dem,menuPart,b2bPart,days,rawDay,tgt,R,B,F,Fs,D,free,C,exp};
+ T={dem,menuPart,b2bPart,days,rawDay,tgt,R,B,F,Fs,D,free,C,exp,sd,nP:n};
 }
 
 // ---------- Plan à partir du stock actuel ----------
@@ -377,11 +393,12 @@ function renderPlan(filled){
 function renderObj(){
  const t=T;
  $('objSum').innerHTML=`<div class="kpis"><div class="kpi"><span>Plats prêts</span><b class="big">${fmt(t.Fs)}</b></div><div class="kpi"><span>Matières premières</span><b class="big">${fmt(t.R)}</b></div><div class="kpi"><span>Place libre (tampon)</span><b class="big">${fmt(t.free)}</b></div><div class="kpi"><span>Autonomie totale</span><b class="big">≈ ${f1(t.D?t.Fs/t.D+t.C:0)} j</b></div></div>`;
- $('objFin').innerHTML=[...FIN,...ACH].map(([id])=>`<tr><td>${NAME[id]}</td><td class="num">${fmt(t.dem[id]*t.days)}</td><td class="num">${fmt(t.menuPart[id])}</td><td class="num">${fmt(t.b2bPart[id])}</td><td class="num">${f1(t.dem[id])}</td><td class="num"><b>${fmt(t.tgt[id])}</b></td><td class="num">${t.dem[id]?f1(t.tgt[id]/t.dem[id]):'—'}</td></tr>`).join('');
+ $('objFin').innerHTML=[...FIN,...ACH].map(([id])=>`<tr><td>${NAME[id]}</td><td class="num">${fmt(t.menuPart[id]+t.b2bPart[id])}</td><td class="num">${fmt(t.menuPart[id])}</td><td class="num">${fmt(t.b2bPart[id])}</td><td class="num">${f1(t.dem[id])}</td><td class="num">${t.nP>1?'± '+f1(t.sd[id]):'—'}</td><td class="num"><b>${fmt(t.tgt[id])}</b></td><td class="num">${t.dem[id]?f1(t.tgt[id]/t.dem[id]):'—'}</td></tr>`).join('');
  $('objRaw').innerHTML=BRUT.map(([id,,b])=>{const tr=Object.values(TR).find(x=>x.r===id);return`<tr><td>${NAME[id]}</td><td class="num">${f1(t.rawDay[id])}</td><td class="num"><b>${fmt(t.tgt[id])}</b></td><td class="num">${tr?`${tr.i} → ${tr.o}`:(b>1?`${b} → ${b}`:'—')}</td><td>${[...(USES[id]||[])].join(', ')}</td></tr>`}).join('')+INTER.map(([id])=>{const t=TR[id];return`<tr><td>${NAME[id]} <span class="note">(préparé)</span></td><td class="num">—</td><td class="num"><b>${fmt(T.tgt[id])}</b></td><td class="num">${t.i} → ${t.o}</td><td>Réserve déjà prête (= ${fmt(T.tgt[id]/t.o*t.i)} ${NAME[t.r].toLowerCase()})</td></tr>`}).join('');
- const b2b=(t.b2bPart.np+t.b2bPart.soda),tot=t.D*t.days;
+ const b2b=B2B.reduce((a,[id])=>a+t.b2bPart[id],0),tot=[...FIN,...ACH].reduce((a,[id])=>a+t.menuPart[id]+t.b2bPart[id],0)||1;
  $('insights').innerHTML=[
-  `Les livraisons entreprises représentent <b>${Math.round(b2b/tot*100)} %</b> de tout ce qui sort : ${fmt(t.b2bPart.np)} noodles au poulet et ${fmt(t.b2bPart.soda)} sodas sur la période.`,
+  `Calcul fait sur <b>${t.nP} période${t.nP>1?'s':''}</b> de ventes${t.nP>1?', les plus récentes comptant davantage':''}. ${t.nP<2?'Enregistre un relevé chaque semaine pour que l\'appli tienne compte des variations.':''}`,
+  `Sur la dernière période, les livraisons entreprises représentent <b>${Math.round(b2b/tot*100)} %</b> de tout ce qui sort (${B2B.filter(([id])=>t.b2bPart[id]).map(([id,n])=>fmt(t.b2bPart[id])+' '+n.toLowerCase()).join(', ')||'aucune'}).`,
   `Le Punk Soda (${f1(t.dem.soda)} par jour) et les Noodles au poulet (${f1(t.dem.np)} par jour) font à eux deux <b>${Math.round((t.dem.soda+t.dem.np)/t.D*100)} %</b> du stock de plats prêts.`,
   `Un plat prêt prend toujours moins de place que ses ingrédients (1 noodle au poulet = 1,67 unité de matières). Il vaut donc mieux garder le stock en plats prêts et commander les matières juste avant de cuisiner.`,
   `Plus les sessions de cuisine sont rapprochées, plus tu tiens longtemps : il faut moins de matières en attente et moins de tampon. Avec ${t.C} jour(s) entre deux sessions, le stock couvre environ ${f1(t.D?t.Fs/t.D+t.C:0)} jours.`,
@@ -536,8 +553,8 @@ function renderHist(){
  const lm=H[H.length-1],pm=H[H.length-2];const msum=r=>Object.values(r.menus).reduce((a,b)=>a+b,0),bsum=r=>Object.values(r.b2b).reduce((a,b)=>a+b,0);
  $('histKpi').innerHTML=`<div class="kpi"><span>Relevés</span><b class="big">${H.length}</b><span class="note">depuis le ${dLong(H[0].d)}</span></div><div class="kpi"><span>Stock au dernier relevé</span><b class="big">${fmt(last.tot)}</b>${dl(last.tot,prev?.tot)}</div><div class="kpi"><span>Menus vendus (période)</span><b class="big">${fmt(msum(lm))}</b>${dl(msum(lm),pm&&msum(pm))}</div><div class="kpi"><span>Livraisons (période)</span><b class="big">${fmt(bsum(lm))}</b>${dl(bsum(lm),pm&&bsum(pm))}</div>`;
  chart($('cStock'),{dates,stack:true,ref:{val:+S.cap||21000,label:'Capacité '+fmt(S.cap)},series:[{name:'Plats prêts',c:'s1',vals:P2.map(p=>p.fin)},{name:'Préparés',c:'s2',vals:P2.map(p=>p.prep)},{name:'Matières premières',c:'s3',vals:P2.map(p=>p.mat)},{name:'Livraisons en attente',c:'s4',vals:P2.map(p=>p.att)}]});
- chart($('cMenus'),{dates,series:MENUS.map(([id,n],k)=>({name:n.replace('Menu ',''),c:'s'+(k+1),vals:H.map(r=>r.menus[id]??null)}))});
- chart($('cB2b'),{dates,series:B2B.map(([id,n],k)=>({name:n,c:'s'+(k+1),vals:H.map(r=>r.b2b[id]??null)}))});
+ chart($('cMenus'),{dates,series:MENUS.map(([id,n],k)=>({name:n.replace('Menu ',''),c:'s'+(k+1),vals:H.map(r=>r.menus[id]==null?null:Math.round(r.menus[id]/(r.days||30)*10)/10)}))});
+ chart($('cB2b'),{dates,series:B2B.map(([id,n],k)=>({name:n,c:'s'+(k+1),vals:H.map(r=>r.b2b[id]==null?null:Math.round(r.b2b[id]/(r.days||30)*10)/10)}))});
  const sel=$('hItem');if(!sel.options.length){sel.innerHTML=ABC([...FIN,...ACH,...INTER,...BRUT]).map(([id,n])=>`<option value="${id}">${n}</option>`).join('');sel.value='np';sel.addEventListener('change',renderItem)}
  renderItem();
  $('hRows').innerHTML=H.slice().reverse().map(r=>{const p=parts(r);return`<tr><td>${dLong(r.d)}</td><td class="num"><b>${fmt(p.tot)}</b></td><td class="num">${fmt(p.fin)}</td><td class="num">${fmt(p.mat)}</td><td class="num">${fmt(p.prep)}</td><td class="num">${fmt(p.att)}</td><td class="num">${fmt(msum(r))}</td><td class="num">${fmt(bsum(r))}</td><td><button class="del" data-d="${r.d}" aria-label="Supprimer le relevé du ${dLong(r.d)}">Supprimer</button></td></tr>`}).join('');
