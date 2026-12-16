@@ -37,7 +37,9 @@ td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
 tr.sec td{background:var(--zone);font-family:"Space Grotesk",sans-serif;font-weight:600;padding-top:12px}
 .num{text-align:end;font-variant-numeric:tabular-nums}
 input{font:16px Inter,sans-serif;width:100px;min-height:40px;padding:4px 8px;text-align:end;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
-.s1{color:var(--red);font-weight:600}.s2{color:var(--green);font-weight:600}.s3{color:var(--blue);font-weight:600}.s4{opacity:.75}
+.s1{color:var(--red);font-weight:600}.ck{color:light-dark(#5b3fd6,#a898f5);font-weight:600}.od{color:light-dark(#b84a00,#ff9a4d);font-weight:600}
+h2.hck{border-left:5px solid light-dark(#5b3fd6,#a898f5);padding-left:10px}h2.hod{border-left:5px solid light-dark(#b84a00,#ff9a4d);padding-left:10px}
+.lgk{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin:6px 0}.s2{color:var(--green);font-weight:600}.s3{color:var(--blue);font-weight:600}.s4{opacity:.75}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px}
 ol,ul{padding-left:22px}li{margin:3px 0}
 .set label{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}
@@ -97,6 +99,7 @@ select{font:16px Inter,sans-serif;min-height:40px;padding:4px 8px;border:1px sol
 <button id="snap1">Enregistrer le relevé du jour</button>
 <span id="snapMsg1" class="note" aria-live="polite"></span>
 </div>
+<p class="lgk"><span class="ck">■ À cuisiner, préparer ou aller chercher</span><span class="od">■ À commander ou acheter</span><span class="s1">■ Manque sans solution</span><span class="s3">■ Surplus</span><span class="s2">■ OK</span></p>
 <p class="note">Tape ton stock actuel. Les cases vides comptent pour 0. Tes chiffres restent enregistrés dans ce navigateur.</p>
 <div class="scroll"><table>
 <thead><tr><th>Article</th><th class="num">Objectif</th><th class="num">Stock actuel</th><th>Action</th></tr></thead>
@@ -160,8 +163,8 @@ select{font:16px Inter,sans-serif;min-height:40px;padding:4px 8px;border:1px sol
 <section id="t-plan" hidden>
 <div id="planAlerts"></div>
 <div class="grid2">
-<div><h2>1. À produire / aller chercher</h2><div id="cook"></div></div>
-<div><h2>2. À commander</h2><div id="order"></div></div>
+<div><h2 class="hck">1. À produire / aller chercher</h2><div id="cook"></div></div>
+<div><h2 class="hod">2. À commander</h2><div id="order"></div></div>
 </div>
 <h2>3. Place pendant la cuisine</h2>
 <div id="space"></div>
@@ -295,7 +298,10 @@ function plan(k=1){
  BRUT.forEach(([id])=>after+=c(id)-use[id]+order[id]);
  INTER.forEach(([id])=>after+=Math.max(0,c(id)+make[id].out-Math.ceil(need[id]-1e-9)));
  const peak=now+urgentTot+expPrep;
- P={cook,bat,order,urgent,make,use,need,now,after,peak,expPrep,urgentTot,orderTot,cookTot,k,tgt};
+ const fz=feasible(cook,c);
+ // intermédiaires faisables tout de suite : ceux de la cuisine immédiate + ce que la matière restante permet
+ const interNow={};INTER.forEach(([id])=>{const t=TR[id],rest=Math.max(0,make[id].lots-fz.lots[id]);interNow[id]=Math.min(make[id].lots,fz.lots[id]+(t.r==='viande'?rest:Math.min(rest,Math.floor(Math.max(0,fz.raw[t.r])/t.i))))*t.o});
+ P={cook,bat,order,urgent,make,use,need,now,after,peak,expPrep,urgentTot,orderTot,cookTot,k,tgt,cookNow:fz.now,lotsNow:fz.lots,interNow};
 }
 
 // ---------- Affichage ----------
@@ -303,6 +309,20 @@ function rowsHTML(){
  const sec=(t,list)=>list.map(([id])=>`<tr><td>${NAME[id]}</td><td class="num" id="tg_${id}"></td><td class="num"><input id="in_${id}" inputmode="numeric" aria-label="Stock actuel ${NAME[id]}" value="${cur[id]??''}"></td><td id="ac_${id}"></td></tr>`).join('');
  $('rows').innerHTML=`<tr><td><b>Livraisons en attente</b><br><span class="note">Place réservée par les commandes à livrer</span></td><td class="num">—</td><td class="num"><input id="in_attente" inputmode="numeric" aria-label="Livraisons en attente" value="${cur.attente??''}"></td><td id="ac_attente"></td></tr>`+sec('',ABC([...FIN,...ACH,...INTER,...BRUT]));
  document.querySelectorAll('#rows input').forEach(el=>el.addEventListener('input',()=>{el.value=el.value.replace(/\D/g,'');const id=el.id.slice(3);if(el.value==='')delete cur[id];else cur[id]=+el.value;save(KC,cur);refresh()}));
+}
+// Ce qu'on peut cuisiner tout de suite avec le stock actuel (la viande crue se récupère sans commande)
+function feasible(cook,c){
+ const inter={},raw={},now={},lots={};
+ INTER.forEach(([id])=>{inter[id]=c(id);lots[id]=0});BRUT.forEach(([id])=>raw[id]=c(id));FIN.forEach(([f])=>now[f]=0);
+ const avail=k=>{const t=TR[k];return t?inter[k]+(t.r==='viande'?1e12:Math.floor(raw[t.r]/t.i+1e-9)*t.o):raw[k]};
+ const can=f=>Object.entries(REC[f]).every(([k,q])=>avail(k)>=q*BATCH[f]-1e-9);
+ const take=f=>{Object.entries(REC[f]).forEach(([k,q])=>{const n=q*BATCH[f],t=TR[k];if(t){while(inter[k]<n-1e-9){if(t.r!=='viande')raw[t.r]-=t.i;inter[k]+=t.o;lots[k]++}inter[k]-=n}else raw[k]-=n});now[f]+=BATCH[f]};
+ for(let g=0;g<100000;g++){
+  let best=null,bv=1e18;
+  FIN.forEach(([f])=>{if(now[f]<cook[f]&&can(f)){const v=(c(f)+now[f])/Math.max(1,T.tgt[f]);if(v<bv){bv=v;best=f}}});
+  if(!best)break;take(best);
+ }
+ return{now,lots,raw};
 }
 // Limite la cuisine et les commandes pour que le stock final reste sous la capacité, tampon compris
 function planCapped(){
@@ -330,12 +350,17 @@ function refresh(){
  const tg=T.tgt,c=id=>+(cur[id]||0),filled=Object.keys(cur).length>0;
  $('sub').textContent=`Capacité ${fmt(S.cap)} unités · cuisine tous les ${S.cycle} jour(s) · ${fmt(T.D)} plats consommés par jour`;
  [...FIN,...ACH,...INTER,...BRUT].forEach(([id])=>$('tg_'+id).textContent=fmt(tg[id]));
- FIN.forEach(([id,,b])=>{const d=c(id)-tg[id];if(P.cook[id])act(id,'s1',`À cuisiner : ${fmt(P.cook[id])} (${fmt(P.bat[id])} fournée${P.bat[id]>1?'s':''})`);else if(d>0)act(id,'s3',`Surplus : ${fmt(d)}`);else act(id,'s2','OK')});
- ACH.forEach(([id])=>{const d=c(id)-tg[id];if(P.order[id])act(id,'s1',`À acheter : ${fmt(P.order[id])}`);else if(d>0)act(id,'s3',`Surplus : ${fmt(d)}`);else act(id,'s2','OK')});
+ FIN.forEach(([id,,b])=>{const d=c(id)-tg[id],nw=P.cookNow[id],lt=P.cook[id]-nw,sh=Math.max(0,tg[id]-c(id)-P.cook[id]),fb=n=>`${fmt(n/b)} fournée${n/b>1?'s':''}`;
+  const tail=(lt?` · puis ${fmt(lt)} après la commande`:'')+(sh?` · il en manquera encore ${fmt(sh)}, faute de place`:'');
+  if(nw)act(id,'ck',`À cuisiner maintenant : ${fmt(nw)} (${fb(nw)})`+tail);
+  else if(lt)act(id,'od',`À cuisiner après la commande : ${fmt(lt)} (${fb(lt)}), il manque des ingrédients`+(sh?` · il en manquera encore ${fmt(sh)}, faute de place`:''));
+  else if(d<0)act(id,-d>tg[id]*.1?'s1':'s4',`Manque ${fmt(-d)} : pas de place pour cuisiner (voir l'alerte en haut)`);
+  else if(d>0)act(id,'s3',`Surplus : ${fmt(d)}`);else act(id,'s2','OK')});
+ ACH.forEach(([id])=>{const d=c(id)-tg[id];if(P.order[id])act(id,'od',`À acheter : ${fmt(P.order[id])}`);else if(d<0)act(id,-d>tg[id]*.1?'s1':'s4',`Manque ${fmt(-d)} : pas de place (voir l'alerte en haut)`);else if(d>0)act(id,'s3',`Surplus : ${fmt(d)}`);else act(id,'s2','OK')});
  INTER.forEach(([id])=>{const n=Math.ceil(P.need[id]-1e-9),m=P.make[id],t=TR[id],sur=c(id)-n-tg[id];
-  if(m.lots)act(id,'s1',`À préparer : ${fmt(m.out)} (${t.v.toLowerCase()} ${fmt(m.raw)} ${NAME[t.r].toLowerCase()})`+(n?` · ${fmt(n)} pour la cuisine`:'')+(P.tgt[id]?` · ${fmt(P.tgt[id])} pour la réserve`:''));
+  if(m.lots)act(id,'ck',`À préparer : ${fmt(m.out)} (${t.v.toLowerCase()} ${fmt(m.raw)} ${NAME[t.r].toLowerCase()})`+(n?` · ${fmt(n)} pour la cuisine`:'')+(P.tgt[id]?` · ${fmt(P.tgt[id])} pour la réserve`:''));
   else if(sur>0)act(id,'s3',`Surplus : ${fmt(sur)}`);else act(id,'s2','OK')});
- BRUT.forEach(([id])=>{const left=c(id)-P.use[id],sur=left-tg[id],V=id==='viande'?'À récupérer':'À commander';if(P.urgent[id])act(id,'s1',`${V} : ${fmt(P.order[id])} = ${fmt(P.urgent[id])} pour cuisiner + ${fmt(P.order[id]-P.urgent[id])} pour la réserve`);else if(P.order[id])act(id,'s1',P.use[id]?`${V} : ${fmt(P.order[id])} pour refaire la réserve (la cuisine en utilise ${fmt(P.use[id])})`:`${V} : ${fmt(P.order[id])} pour la réserve`);else if(sur>0)act(id,'s3',`Surplus : ${fmt(sur)}`);else act(id,'s2','OK')});
+ BRUT.forEach(([id])=>{const left=c(id)-P.use[id],sur=left-tg[id],cl=id==='viande'?'ck':'od',V=id==='viande'?'À récupérer':'À commander';if(P.urgent[id])act(id,cl,`${V} : ${fmt(P.order[id])} = ${fmt(P.urgent[id])} pour cuisiner + ${fmt(P.order[id]-P.urgent[id])} pour la réserve`);else if(P.order[id])act(id,cl,P.use[id]?`${V} : ${fmt(P.order[id])} pour refaire la réserve (la cuisine en utilise ${fmt(P.use[id])})`:`${V} : ${fmt(P.order[id])} pour la réserve`);else if(sur<0&&id!=='viande')act(id,-sur>tg[id]*.1?'s1':'s4',`Manque ${fmt(-sur)} : pas de place pour commander (voir l'alerte en haut)`);else if(sur>0)act(id,'s3',`Surplus : ${fmt(sur)}`);else act(id,'s2','OK')});
  {const a=c('attente');act('attente',a?'s4':'',a?`${fmt(a)} unités mises de côté : déduites de la place disponible`:'—')}
  const fin=[...FIN,...ACH].reduce((s,[id])=>s+c(id),0),free=S.cap-P.now;
  $('kTot').textContent=filled?`${fmt(P.now)} / ${fmt(S.cap)}`:'—';
@@ -372,13 +397,14 @@ function renderPlan(filled){
  $('order').innerHTML=h;
  const vO=P.order.viande||0,vU=P.urgent.viande||0;
  const prows=[];
- if(vO)prows.push(`<tr><td>Viande crue</td><td class="num"><b>${fmt(vO)}</b></td><td>Aller chercher à l'entrepôt${vU&&vO-vU?` (${fmt(vU)} avant de cuisiner, ${fmt(vO-vU)} pour la réserve)`:''}</td></tr>`);
- ['viandecuite','noodle','tranche','feuille'].forEach(id=>{const m=P.make[id],t=TR[id];if(m.lots)prows.push(`<tr><td>${NAME[id]}</td><td class="num"><b>${fmt(m.out)}</b></td><td>${t.v} ${fmt(m.raw)} ${NAME[t.r].toLowerCase()}${P.tgt[id]?` · dont ${fmt(Math.min(m.out,P.tgt[id]))} gardés en réserve`:''}</td></tr>`)});
- FIN.forEach(([id])=>{if(P.cook[id])prows.push(`<tr><td>${NAME[id]}</td><td class="num"><b>${fmt(P.cook[id])}</b></td><td>${fmt(P.bat[id])} fournée${P.bat[id]>1?'s':''}${id==='soda'?` (${fmt(P.cook[id])} gobelets)`:''}</td></tr>`)});
+ const pr=(name,nw,lt,how)=>prows.push(`<tr><td>${name}</td><td class="num"><b class="ck">${nw?fmt(nw):'—'}</b></td><td class="num"><span class="s4">${lt?fmt(lt):'—'}</span></td><td>${how}</td></tr>`);
+ if(vO)pr('Viande crue',vO,0,'Aller chercher à l\'entrepôt (pas de commande)');
+ ['viandecuite','noodle','tranche','feuille'].forEach(id=>{const m=P.make[id],t=TR[id];if(m.lots){const nw=P.interNow[id];pr(NAME[id],nw,m.out-nw,`${t.v} ${NAME[t.r].toLowerCase()} (${t.i} → ${t.o})${P.tgt[id]?` · dont ${fmt(Math.min(m.out,P.tgt[id]))} gardés en réserve`:''}`)}});
+ FIN.forEach(([id])=>{if(P.cook[id]){const nw=P.cookNow[id],b=BATCH[id];pr(NAME[id],nw,P.cook[id]-nw,`Fournées de ${b}${id==='soda'?' (1 gobelet = 1 soda)':''} : ${fmt(nw/b)} maintenant${P.cook[id]-nw?`, ${fmt((P.cook[id]-nw)/b)} après la commande`:''}`)}});
  let k='';
  if(!filled)k='<p class="note">Saisis d\'abord ton stock dans « Mon stock ».</p>';
  else if(!prows.length)k='<p class="s2">Rien à produire : les plats prêts et les préparations sont au niveau.</p>';
- else k=tbl(['Article','Quantité','Comment'],prows)+'<p class="note">Dans l\'ordre : va chercher la viande crue, prépare la viande cuite, les noodles et les tranches, puis cuisine les plats.</p>';
+ else k=tbl(['Article','Maintenant','Après la commande','Comment'],prows)+'<p class="note"><b class="ck">Maintenant</b> : possible tout de suite avec ton stock actuel. <b>Après la commande</b> : il faut d\'abord recevoir les matières commandées. Dans l\'ordre : va chercher la viande crue, prépare la viande cuite, les noodles et les tranches, puis cuisine les plats.</p>';
  $('cook').innerHTML=k;
  let s='';
  if(filled){
