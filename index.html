@@ -37,18 +37,26 @@ td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
 tr.sec td{background:var(--zone);font-family:"Space Grotesk",sans-serif;font-weight:600;padding-top:12px}
 .num{text-align:end;font-variant-numeric:tabular-nums}
 input{font:16px Inter,sans-serif;width:100px;min-height:40px;padding:4px 8px;text-align:end;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
-.s1{color:var(--red);font-weight:600}.ck{color:light-dark(#5b3fd6,#a898f5);font-weight:600}.od{color:light-dark(#b84a00,#ff9a4d);font-weight:600}
-h2.hck{border-left:5px solid light-dark(#5b3fd6,#a898f5);padding-left:10px}h2.hod{border-left:5px solid light-dark(#b84a00,#ff9a4d);padding-left:10px}
+.s1{color:var(--red);font-weight:600}.ck{color:light-dark(#7a1fff,#c79bff);font-weight:600}.od{color:light-dark(#c62828,#ff7b7b);font-weight:600}
+h2.hck{border-left:5px solid light-dark(#7a1fff,#c79bff);padding-left:10px}h2.hod{border-left:5px solid light-dark(#c62828,#ff7b7b);padding-left:10px}
 .lgk{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin:6px 0}.s2{color:var(--green);font-weight:600}.s3{color:var(--blue);font-weight:600}.s4{opacity:.75}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px}
 ol,ul{padding-left:22px}li{margin:3px 0}
 .set label{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}
 [hidden]{display:none!important}
-.done{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:2px 10px 2px 6px;border:2px solid light-dark(#b84a00,#ff9a4d);border-radius:18px;cursor:pointer;font-size:13px;font-weight:600;color:light-dark(#b84a00,#ff9a4d);vertical-align:middle;margin-right:6px;background:var(--bg)}
+.xOK,.xY,.xV,.xR,.xG{font-weight:600;border-left:4px solid currentColor}
+.lgk span{padding:2px 10px;border-radius:4px}
+.xOK{color:light-dark(#1b7f3b,#6fdc93);background:light-dark(#e6f6ea,#12301d)}
+.xY{color:light-dark(#5c4a00,#f3e08a);background:light-dark(#fff7c7,#3a3412);font-weight:500}
+.xV{color:light-dark(#7a1fff,#c79bff);background:light-dark(#f1e7ff,#2a1748)}
+.xR{color:light-dark(#c62828,#ff7b7b);background:light-dark(#fde6e6,#3d1717)}
+.xG{color:light-dark(#6b6f7a,#9aa0ad);background:light-dark(#f2f3f5,#1b1f2b);font-weight:500}
+#rows td[id^=ac_]{padding-left:10px}
+.done{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:2px 10px 2px 6px;border:2px solid currentColor;border-radius:18px;cursor:pointer;font-size:13px;font-weight:600;color:inherit;vertical-align:middle;margin-right:6px;background:var(--bg)}
 .done input{width:20px;height:20px;min-height:0;margin:0;accent-color:var(--green);cursor:pointer}
-.done.on{border-color:var(--green);color:var(--green)}
+.done.on{border-color:light-dark(#1b7f3b,#6fdc93);color:light-dark(#1b7f3b,#6fdc93)}
 .doneRow td{opacity:.55}.doneRow td:first-child{opacity:1}.doneRow td b{text-decoration:line-through}
-.doneTxt{text-decoration:line-through}.doneTxt .done{text-decoration:none}
+.yl{color:light-dark(#8a6d00,#f3e08a)}.doneTxt{text-decoration:line-through}.doneTxt .done{text-decoration:none}
 .viz{--s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#ee7fac;--grid:#e4e7f0;--sub:#666;position:relative;margin:8px 0 4px}
 @media (prefers-color-scheme:dark){:root:where(:not([data-theme=light])) .viz{--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--grid:#262e4a;--sub:#9c9c9c}}
 :root[data-theme=dark] .viz{--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--grid:#262e4a;--sub:#9c9c9c}
@@ -104,7 +112,7 @@ select{font:16px Inter,sans-serif;min-height:40px;padding:4px 8px;border:1px sol
 <button id="snap1">Enregistrer le relevé du jour</button>
 <span id="snapMsg1" class="note" aria-live="polite"></span>
 </div>
-<p class="lgk"><span class="ck">■ À cuisiner, préparer ou aller chercher</span><span class="od">■ À commander ou acheter</span><span class="s1">■ Manque sans solution</span><span class="s3">■ Surplus</span><span class="s2">■ OK</span></p>
+<p class="lgk"><span class="xOK">OK</span><span class="xY">Petit manque</span><span class="xV">Gros manque à cuisiner</span><span class="xR">Gros manque à commander</span><span class="xG">Surplus</span></p>
 <p class="note">Tape ton stock actuel. Les cases vides comptent pour 0. Tes chiffres restent enregistrés dans ce navigateur.</p>
 <div class="scroll"><table>
 <thead><tr><th>Article</th><th class="num">Objectif</th><th class="num">Stock actuel</th><th>Action</th></tr></thead>
@@ -194,6 +202,7 @@ select{font:16px Inter,sans-serif;min-height:40px;padding:4px 8px;border:1px sol
 <label>Capacité totale (unités)<input data-s="cap"></label>
 <label>Jours entre deux sessions de cuisine<input data-s="cycle"></label>
 <label>Marge sur la place tampon (%)<input data-s="marge"></label>
+<label>Un manque est « gros » au-delà de (% de l'objectif)<input data-s="grand"></label>
 <label>Viande gardée déjà cuite (%)<input data-s="prepViande"></label>
 <label>Tomates, salade et riz gardés déjà préparés (%)<input data-s="prep"></label>
 <label>Nombre de jours couverts par les ventes saisies<input data-s="days"></label>
@@ -225,7 +234,7 @@ const REC={np:{noodle:1,viandecuite:1,tranche:1},nf:{noodle:1,chair:.5,tranche:1
 const TR={tranche:{r:'tomate',i:1,o:6,v:'Découper'},feuille:{r:'salade',i:1,o:6,v:'Découper'},noodle:{r:'riz',i:3,o:6,v:'Cuire'},viandecuite:{r:'viande',i:4,o:4,v:'Cuire'}};
 const MENUS=[['okina','Menu Okina',{croissant:1,cafe:1,ng:2,soda:3}],['tori','Menu Tori',{np:1,nf:1,soda:3}],['pekinois','Menu Pekinois',{nl:1,soda:2}],['anti','Anti-dégoût',{milkshake:3,croissant:2}],['partenaires','Menu Partenaires',{np:3,soda:3}]];
 const B2B=[['np','Noodles au poulet'],['nf','Noodles au poisson'],['ng','Noodles au gibier'],['nl','Noodles aux légumes'],['soda','Punk Soda']];
-const DEF={cap:21000,cycle:2,marge:10,prep:50,prepViande:100,days:30,okina:354,tori:938,pekinois:102,anti:49,partenaires:873,b2b_np:12322,b2b_nf:0,b2b_ng:0,b2b_nl:0,b2b_soda:15425,nPer:4,prudence:100};
+const DEF={grand:25,cap:21000,cycle:2,marge:10,prep:50,prepViande:100,days:30,okina:354,tori:938,pekinois:102,anti:49,partenaires:873,b2b_np:12322,b2b_nf:0,b2b_ng:0,b2b_nl:0,b2b_soda:15425,nPer:4,prudence:100};
 const ABC=l=>[...l].sort((a,b)=>a[1].localeCompare(b[1],'fr',{sensitivity:'base'}));
 const NAME={};[...FIN,...ACH,...INTER,...BRUT].forEach(a=>NAME[a[0]]=a[1]);
 const BATCH={};[...FIN,...ACH,...BRUT].forEach(a=>BATCH[a[0]]=a[2]);
@@ -361,7 +370,7 @@ const chk=(id,q)=>`<label class="done${isDone(id,q)?' on':''}"><input type="chec
 function bindDone(root){root.querySelectorAll('[data-done]').forEach(b=>b.addEventListener('change',()=>{const id=b.dataset.done,q=+b.dataset.q;if(b.checked)DONE[id]=q;else delete DONE[id];save(KD,DONE);refresh()}))}
 function orderChecks(){
  [...BRUT,...ACH].forEach(([id])=>{if(id==='viande')return;const q=P.order[id];const e=$('ac_'+id);if(!q||!e)return;
-  if(isDone(id,q))e.className='s4 doneTxt';e.insertAdjacentHTML('afterbegin',chk(id,q)+' ')});
+  if(isDone(id,q))e.className='xG doneTxt';e.insertAdjacentHTML('afterbegin',chk(id,q)+' ')});
  bindDone($('rows'));
 }
 function refresh(){
@@ -369,17 +378,22 @@ function refresh(){
  const tg=T.tgt,c=id=>+(cur[id]||0),filled=Object.keys(cur).length>0;
  $('sub').textContent=`Capacité ${fmt(S.cap)} unités · cuisine tous les ${S.cycle} jour(s) · ${fmt(T.D)} plats consommés par jour`;
  [...FIN,...ACH,...INTER,...BRUT].forEach(([id])=>$('tg_'+id).textContent=fmt(tg[id]));
- FIN.forEach(([id,,b])=>{const d=c(id)-tg[id],nw=P.cookNow[id],lt=P.cook[id]-nw,sh=Math.max(0,tg[id]-c(id)-P.cook[id]),fb=n=>`${fmt(n/b)} fournée${n/b>1?'s':''}`;
+ const th=Math.max(0,+S.grand||0)/100,sev=(miss,base,big)=>base>0&&miss/base>th?big:'xY';
+ FIN.forEach(([id,,b])=>{const d=c(id)-tg[id],nw=P.cookNow[id],lt=P.cook[id]-nw,sh=Math.max(0,tg[id]-c(id)-P.cook[id]),fb=n=>`${fmt(n/b)} fournée${n/b>1?'s':''}`,k=sev(-d,tg[id],'xV');
   const tail=(lt?` · puis ${fmt(lt)} après la commande`:'')+(sh?` · il en manquera encore ${fmt(sh)}, faute de place`:'');
-  if(nw)act(id,'ck',`À cuisiner maintenant : ${fmt(nw)} (${fb(nw)})`+tail);
-  else if(lt)act(id,'od',`À cuisiner après la commande : ${fmt(lt)} (${fb(lt)}), il manque des ingrédients`+(sh?` · il en manquera encore ${fmt(sh)}, faute de place`:''));
-  else if(d<0)act(id,-d>tg[id]*.1?'s1':'s4',`Manque ${fmt(-d)} : pas de place pour cuisiner (voir l'alerte en haut)`);
-  else if(d>0)act(id,'s3',`Surplus : ${fmt(d)}`);else act(id,'s2','OK')});
- ACH.forEach(([id])=>{const d=c(id)-tg[id];if(P.order[id])act(id,'od',`À acheter : ${fmt(P.order[id])}`);else if(d<0)act(id,-d>tg[id]*.1?'s1':'s4',`Manque ${fmt(-d)} : pas de place (voir l'alerte en haut)`);else if(d>0)act(id,'s3',`Surplus : ${fmt(d)}`);else act(id,'s2','OK')});
- INTER.forEach(([id])=>{const n=Math.ceil(P.need[id]-1e-9),m=P.make[id],t=TR[id],sur=c(id)-n-tg[id];
-  if(m.lots)act(id,'ck',`À préparer : ${fmt(m.out)} (${t.v.toLowerCase()} ${fmt(m.raw)} ${NAME[t.r].toLowerCase()})`+(n?` · ${fmt(n)} pour la cuisine`:'')+(P.tgt[id]?` · ${fmt(P.tgt[id])} pour la réserve`:''));
-  else if(sur>0)act(id,'s3',`Surplus : ${fmt(sur)}`);else if(sur<0)act(id,-sur>tg[id]*.1?'s1':'s4',`Manque ${fmt(-sur)} pour la réserve : pas de place pour préparer (voir l'alerte en haut)`);else act(id,'s2','OK')});
- BRUT.forEach(([id])=>{const left=c(id)-P.use[id],sur=left-tg[id],cl=id==='viande'?'ck':'od',V=id==='viande'?'À récupérer':'À commander';if(P.urgent[id])act(id,cl,`${V} : ${fmt(P.order[id])} = ${fmt(P.urgent[id])} pour cuisiner + ${fmt(P.order[id]-P.urgent[id])} pour la réserve`);else if(P.order[id])act(id,cl,P.use[id]?`${V} : ${fmt(P.order[id])} pour refaire la réserve (la cuisine en utilise ${fmt(P.use[id])})`:`${V} : ${fmt(P.order[id])} pour la réserve`);else if(sur<0&&id!=='viande')act(id,-sur>tg[id]*.1?'s1':'s4',`Manque ${fmt(-sur)} : pas de place pour commander (voir l'alerte en haut)`);else if(sur>0)act(id,'s3',`Surplus : ${fmt(sur)}`);else act(id,'s2','OK')});
+  if(nw)act(id,k,`À cuisiner maintenant : ${fmt(nw)} (${fb(nw)})`+tail);
+  else if(lt)act(id,k,`À cuisiner après la commande : ${fmt(lt)} (${fb(lt)}), il manque des ingrédients`+(sh?` · il en manquera encore ${fmt(sh)}, faute de place`:''));
+  else if(d<0)act(id,k,`Manque ${fmt(-d)} : pas de place pour cuisiner (voir l'alerte en haut)`);
+  else if(d>0)act(id,'xG',`Surplus : ${fmt(d)}`);else act(id,'xOK','OK')});
+ ACH.forEach(([id])=>{const d=c(id)-tg[id],k=sev(-d,tg[id],'xR');if(P.order[id])act(id,k,`À acheter : ${fmt(P.order[id])}`);else if(d<0)act(id,k,`Manque ${fmt(-d)} : pas de place (voir l'alerte en haut)`);else if(d>0)act(id,'xG',`Surplus : ${fmt(d)}`);else act(id,'xOK','OK')});
+ INTER.forEach(([id])=>{const n=Math.ceil(P.need[id]-1e-9),m=P.make[id],t=TR[id],sur=c(id)-n-tg[id],k=sev(-sur,n+tg[id],'xV');
+  if(m.lots)act(id,k,`À préparer : ${fmt(m.out)} (${t.v.toLowerCase()} ${fmt(m.raw)} ${NAME[t.r].toLowerCase()})`+(n?` · ${fmt(n)} pour la cuisine`:'')+(P.tgt[id]?` · ${fmt(P.tgt[id])} pour la réserve`:''));
+  else if(sur>0)act(id,'xG',`Surplus : ${fmt(sur)}`);else if(sur<0)act(id,k,`Manque ${fmt(-sur)} pour la réserve : pas de place pour préparer (voir l'alerte en haut)`);else act(id,'xOK','OK')});
+ BRUT.forEach(([id])=>{const left=c(id)-P.use[id],sur=left-tg[id],vi=id==='viande',k=sev(-sur,tg[id]+P.use[id],vi?'xV':'xR'),V=vi?'À récupérer':'À commander';
+  if(P.urgent[id])act(id,k,`${V} : ${fmt(P.order[id])} = ${fmt(P.urgent[id])} pour cuisiner + ${fmt(P.order[id]-P.urgent[id])} pour la réserve`);
+  else if(P.order[id])act(id,k,P.use[id]?`${V} : ${fmt(P.order[id])} pour refaire la réserve (la cuisine en utilise ${fmt(P.use[id])})`:`${V} : ${fmt(P.order[id])} pour la réserve`);
+  else if(sur<0&&!vi)act(id,k,`Manque ${fmt(-sur)} : pas de place pour commander (voir l'alerte en haut)`);
+  else if(sur>0)act(id,'xG',`Surplus : ${fmt(sur)}`);else act(id,'xOK','OK')});
  {const a=c('attente');act('attente',a?'s4':'',a?`${fmt(a)} unités mises de côté : déduites de la place disponible`:'—')}
  const fin=[...FIN,...ACH].reduce((s,[id])=>s+c(id),0),free=S.cap-P.now;
  $('kTot').textContent=filled?`${fmt(P.now)} / ${fmt(S.cap)}`:'—';
@@ -409,7 +423,7 @@ function renderPlan(filled){
  else if(!ORD.length)h='<p class="s2">Rien à commander.</p>';
  else{
   let tU=0,tT=0;
-  const rows=ORD.map(id=>{const u=P.urgent[id]||0,t=P.order[id];tU+=u;tT+=t;return`<tr class="${isDone(id,t)?'doneRow':''}"><td>${chk(id,t)} ${NAME[id]}</td>${td(u)}${td(t-u)}<td class="num"><b>${fmt(t)}</b></td></tr>`});
+  const rows=ORD.map(id=>{const u=P.urgent[id]||0,t=P.order[id];tU+=u;tT+=t;const k=isDone(id,t)?'':(t>(P.tgt[id]+P.use[id])*Math.max(0,+S.grand||0)/100?'od':'');return`<tr class="${isDone(id,t)?'doneRow':''}"><td><span class="${k||'yl'}">${chk(id,t)}</span> ${NAME[id]}</td>${td(u)}${td(t-u)}<td class="num"><b>${fmt(t)}</b></td></tr>`});
   rows.push(`<tr><td><b>Total</b></td>${td(tU)}${td(tT-tU)}<td class="num"><b>${fmt(tT)}</b></td></tr>`);
   h=tbl(['Article','Avant de cuisiner','Pour la réserve','Total'],rows)+`<p class="note">« Avant de cuisiner » : ce qui manque pour la session. « Pour la réserve » : à commander <b>après</b> la cuisine, pour garder la place libre pendant que tu cuisines.</p>`;
  }
