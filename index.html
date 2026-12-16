@@ -383,16 +383,16 @@ function refresh(){
   const tail=(lt?` · puis ${fmt(lt)} après la commande`:'')+(sh?` · il en manquera encore ${fmt(sh)}, faute de place`:'');
   if(nw)act(id,k,`À cuisiner maintenant : ${fmt(nw)} (${fb(nw)})`+tail);
   else if(lt)act(id,k,`À cuisiner après la commande : ${fmt(lt)} (${fb(lt)}), il manque des ingrédients`+(sh?` · il en manquera encore ${fmt(sh)}, faute de place`:''));
-  else if(d<0)act(id,k,`Manque ${fmt(-d)} : pas de place pour cuisiner (voir l'alerte en haut)`);
+  else if(d<0)act(id,k,`Manque ${fmt(-d)} : pas de place pour cuisiner`);
   else if(d>0)act(id,'xG',`Surplus : ${fmt(d)}`);else act(id,'xOK','OK')});
- ACH.forEach(([id])=>{const d=c(id)-tg[id],k=sev(-d,tg[id],'xR');if(P.order[id])act(id,k,`À acheter : ${fmt(P.order[id])}`);else if(d<0)act(id,k,`Manque ${fmt(-d)} : pas de place (voir l'alerte en haut)`);else if(d>0)act(id,'xG',`Surplus : ${fmt(d)}`);else act(id,'xOK','OK')});
+ ACH.forEach(([id])=>{const d=c(id)-tg[id],k=sev(-d,tg[id],'xR');if(P.order[id])act(id,k,`À acheter : ${fmt(P.order[id])}`);else if(d<0)act(id,k,`Manque ${fmt(-d)} : pas de place`);else if(d>0)act(id,'xG',`Surplus : ${fmt(d)}`);else act(id,'xOK','OK')});
  INTER.forEach(([id])=>{const n=Math.ceil(P.need[id]-1e-9),m=P.make[id],t=TR[id],sur=c(id)-n-tg[id],k=sev(-sur,n+tg[id],'xV');
   if(m.lots)act(id,k,`À préparer : ${fmt(m.out)} (${t.v.toLowerCase()} ${fmt(m.raw)} ${NAME[t.r].toLowerCase()})`+(n?` · ${fmt(n)} pour la cuisine`:'')+(P.tgt[id]?` · ${fmt(P.tgt[id])} pour la réserve`:''));
-  else if(sur>0)act(id,'xG',`Surplus : ${fmt(sur)}`);else if(sur<0)act(id,k,`Manque ${fmt(-sur)} pour la réserve : pas de place pour préparer (voir l'alerte en haut)`);else act(id,'xOK','OK')});
+  else if(sur>0)act(id,'xG',`Surplus : ${fmt(sur)}`);else if(sur<0)act(id,k,`Manque ${fmt(-sur)} pour la réserve : pas de place pour préparer`);else act(id,'xOK','OK')});
  BRUT.forEach(([id])=>{const left=c(id)-P.use[id],sur=left-tg[id],vi=id==='viande',k=sev(-sur,tg[id]+P.use[id],vi?'xV':'xR'),V=vi?'À récupérer':'À commander';
   if(P.urgent[id])act(id,k,`${V} : ${fmt(P.order[id])} = ${fmt(P.urgent[id])} pour cuisiner + ${fmt(P.order[id]-P.urgent[id])} pour la réserve`);
   else if(P.order[id])act(id,k,P.use[id]?`${V} : ${fmt(P.order[id])} pour refaire la réserve (la cuisine en utilise ${fmt(P.use[id])})`:`${V} : ${fmt(P.order[id])} pour la réserve`);
-  else if(sur<0&&!vi)act(id,k,`Manque ${fmt(-sur)} : pas de place pour commander (voir l'alerte en haut)`);
+  else if(sur<0&&!vi)act(id,k,`Manque ${fmt(-sur)} : pas de place pour commander`);
   else if(sur>0)act(id,'xG',`Surplus : ${fmt(sur)}`);else act(id,'xOK','OK')});
  {const a=c('attente');act('attente',a?'s4':'',a?`${fmt(a)} unités mises de côté : déduites de la place disponible`:'—')}
  const fin=[...FIN,...ACH].reduce((s,[id])=>s+c(id),0),free=S.cap-P.now;
