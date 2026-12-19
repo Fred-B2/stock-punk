@@ -298,9 +298,11 @@ function plan(k=1){
  ACH.forEach(([id])=>{order[id]=Math.max(0,tgt[id]-c(id))});
  const need={};INTER.forEach(([id])=>need[id]=0);BRUT.forEach(([id])=>use[id]=0);
  FIN.forEach(([f])=>Object.entries(REC[f]).forEach(([k,q])=>{const n=cook[f]*q;if(TR[k])need[k]+=n;else use[k]+=n}));
- INTER.forEach(([id])=>{const t=TR[id],miss=Math.max(0,Math.ceil(need[id]+tgt[id]-c(id)-1e-9));const lots=Math.ceil(miss/t.o-1e-9);make[id]={lots,raw:lots*t.i,out:lots*t.o};use[t.r]+=lots*t.i});
+ INTER.forEach(([id])=>{const t=TR[id],miss=Math.max(0,Math.ceil(need[id]+tgt[id]-c(id)-1e-9));const lots=Math.ceil(miss/t.o-1e-9);make[id]={lots,raw:lots*t.i,out:lots*t.o,miss};use[t.r]+=lots*t.i});
  let expPrep=0;INTER.forEach(([id])=>{expPrep+=make[id].out-make[id].raw});
- BRUT.forEach(([id,,b])=>{const left=c(id)-use[id];urgent[id]=left<0?ceilTo(-left,b):0;const want=tgt[id]-left;order[id]=want>0?ceilTo(want,b):0});
+ let slack=0;FIN.forEach(([id])=>{if(cook[id])slack+=cook[id]-(tgt[id]-c(id))});
+ INTER.forEach(([id])=>{const t=TR[id],m=make[id];if(m.lots)slack+=(m.out-m.miss)*(t.o-t.i)/t.o});
+ BRUT.forEach(([id,,b])=>{const left=c(id)-use[id];urgent[id]=left<0?ceilTo(-left,b):0;const want=tgt[id]-left;order[id]=want>0?ceilTo(want,b):0;if(want>0)slack+=order[id]-want});
  const sum=a=>a.reduce((s,[id])=>s+c(id),0);
  const att=c('attente'),now=att+sum(FIN)+sum(ACH)+sum(INTER)+sum(BRUT);
  const urgentTot=BRUT.reduce((s,[id])=>s+urgent[id],0);
@@ -312,7 +314,7 @@ function plan(k=1){
  BRUT.forEach(([id])=>after+=c(id)-use[id]+order[id]);
  INTER.forEach(([id])=>after+=Math.max(0,c(id)+make[id].out-Math.ceil(need[id]-1e-9)));
  const peak=now+urgentTot+expPrep;
- P={cook,bat,order,urgent,make,use,need,now,after,peak,expPrep,urgentTot,orderTot,cookTot,k,tgt};
+ P={cook,bat,order,urgent,make,use,need,now,after,peak,expPrep,urgentTot,orderTot,cookTot,k,tgt,slack};
 }
 
 // ---------- Affichage ----------
@@ -346,11 +348,14 @@ function addFeasible(){
 function planCapped(){
  const lim=(+S.cap||0)-T.B;
  plan(1);P.lim=lim;
- const ok=()=>P.after<=lim&&P.peak<=(+S.cap||0);
+ // Seul le stock final compte : cuisiner libère toujours de la place (un plat prend moins de place que ses ingrédients),
+ // donc en commandant en plusieurs fois on reste sous la capacité. Les arrondis aux lots/fournées ne déclenchent pas de limite.
+ const ok=()=>P.after-P.slack<=lim;
  if(ok())return addFeasible();
+ const full={...P.order};
  let lo=0,hi=1;
  for(let i=0;i<30;i++){const m=(lo+hi)/2;plan(m);if(ok())lo=m;else hi=m}
- plan(lo);P.lim=lim;P.capped=true;addFeasible();
+ plan(lo);P.lim=lim;P.capped=true;P.full=full;addFeasible();
 }
 function surplusList(){return ABC([...FIN,...ACH,...INTER,...BRUT]).map(([id])=>[id,+(cur[id]||0)-T.tgt[id]]).filter(([,d])=>d>0)}
 function capMsg(){
@@ -360,7 +365,7 @@ function capMsg(){
  const why=[st>0?`les surplus (${fmt(st)} unités : ${det})`:'',att>0?`les livraisons en attente (${fmt(att)} unités)`:''].filter(Boolean).join(' et ')||'le stock actuel';
  const Why=why[0].toUpperCase()+why.slice(1);
  if(P.k<0.01)return ['red',`${Why} prennent toute la place : je ne propose ni cuisine ni commande. Libère de la place pour garder ${fmt(T.B)} unités libres pour cuisiner.`];
- return ['amber',`${Why} prennent de la place. Pour ne pas dépasser ${fmt(S.cap)} et garder ${fmt(T.B)} unités libres pour cuisiner, la cuisine et les commandes sont limitées à ${Math.round(P.k*100)} % des objectifs. Le stock ne dépassera ${fmt(S.cap)} à aucun moment, même pendant la cuisine.`];
+ return ['amber',`${Why} prennent de la place. Pour ne pas dépasser ${fmt(S.cap)} et garder ${fmt(T.B)} unités libres pour cuisiner, la cuisine et les commandes sont limitées à ${Math.round(P.k*100)} % des objectifs. Une fois tout cuisiné et reçu, le stock restera sous ${fmt(S.cap)} avec ce tampon libre.`];
 }
 function act(id,cls,txt){const e=$('ac_'+id);e.className=cls;e.textContent=txt}
 // Commandes cochées « faites » : gardées tant que la quantité ne change pas
@@ -368,8 +373,14 @@ const KD='punk-commandes-faites-v1';let DONE=load(KD);
 const isDone=(id,q)=>DONE[id]===q;
 const chk=(id,q)=>`<label class="done${isDone(id,q)?' on':''}"><input type="checkbox" data-done="${id}" data-q="${q}"${isDone(id,q)?' checked':''} aria-label="Commande de ${NAME[id]} passée"><span>${isDone(id,q)?'Commandé':'À faire'}</span></label>`;
 function bindDone(root){root.querySelectorAll('[data-done]').forEach(b=>b.addEventListener('change',()=>{const id=b.dataset.done,q=+b.dataset.q;if(b.checked)DONE[id]=q;else delete DONE[id];save(KD,DONE);refresh()}))}
+// Quantité à valider : la commande proposée, ou ce qui manque pour atteindre l'objectif si la place manque
+function orderQty(id){
+ if(P.order[id])return P.order[id];
+ const c=+(cur[id]||0),b=BATCH[id]||1,miss=T.tgt[id]+(P.use[id]||0)-c;
+ return miss>0?ceilTo(miss,b):0;
+}
 function orderChecks(){
- [...BRUT,...ACH].forEach(([id])=>{if(id==='viande')return;const q=P.order[id];const e=$('ac_'+id);if(!q||!e)return;
+ [...BRUT,...ACH].forEach(([id])=>{if(id==='viande')return;const q=orderQty(id);const e=$('ac_'+id);if(!q||!e)return;
   if(isDone(id,q))e.className='xG doneTxt';e.insertAdjacentHTML('afterbegin',chk(id,q)+' ')});
  bindDone($('rows'));
 }
@@ -386,13 +397,14 @@ function refresh(){
   else if(lt)act(id,k,`À cuisiner après la commande : ${fmt(lt)} (${fb(lt)}), il manque des ingrédients`+(sh?` · il en manquera encore ${fmt(sh)}${full?', faute de place':''}`:''));
   else if(d<0)act(id,k,`Manque ${fmt(-d)}`+np(' pour cuisiner'));
   else if(d>0)act(id,'xG',`Surplus : ${fmt(d)}`);else act(id,'xOK','OK')});
- ACH.forEach(([id])=>{const d=c(id)-tg[id],k=sev(-d,tg[id],'xR');if(P.order[id])act(id,k,`À acheter : ${fmt(P.order[id])}`);else if(d<0)act(id,k,`Manque ${fmt(-d)}`+np(''));else if(d>0)act(id,'xG',`Surplus : ${fmt(d)}`);else act(id,'xOK','OK')});
+ const lim=id=>P.full&&P.full[id]>P.order[id]?` (limité faute de place, il en faudrait ${fmt(P.full[id])})`:'';
+ ACH.forEach(([id])=>{const d=c(id)-tg[id],k=sev(-d,tg[id],'xR');if(P.order[id])act(id,k,`À acheter : ${fmt(P.order[id])}`+lim(id));else if(d<0)act(id,k,`Manque ${fmt(-d)}`+np(''));else if(d>0)act(id,'xG',`Surplus : ${fmt(d)}`);else act(id,'xOK','OK')});
  INTER.forEach(([id])=>{const n=Math.ceil(P.need[id]-1e-9),m=P.make[id],t=TR[id],sur=c(id)-n-tg[id],k=sev(-sur,n+tg[id],'xV');
   if(m.lots)act(id,k,`À préparer : ${fmt(m.out)} (${t.v.toLowerCase()} ${fmt(m.raw)} ${NAME[t.r].toLowerCase()})`+(n?` · ${fmt(n)} pour la cuisine`:'')+(P.tgt[id]?` · ${fmt(P.tgt[id])} pour la réserve`:''));
   else if(sur>0)act(id,'xG',`Surplus : ${fmt(sur)}`);else if(sur<0)act(id,k,`Manque ${fmt(-sur)} pour la réserve`+np(' pour préparer'));else act(id,'xOK','OK')});
  BRUT.forEach(([id])=>{const left=c(id)-P.use[id],sur=left-tg[id],vi=id==='viande',k=sev(-sur,tg[id]+P.use[id],vi?'xV':'xR'),V=vi?'À récupérer':'À commander';
-  if(P.urgent[id])act(id,k,`${V} : ${fmt(P.order[id])} = ${fmt(P.urgent[id])} pour cuisiner + ${fmt(P.order[id]-P.urgent[id])} pour la réserve`);
-  else if(P.order[id])act(id,k,P.use[id]?`${V} : ${fmt(P.order[id])} pour refaire la réserve (la cuisine en utilise ${fmt(P.use[id])})`:`${V} : ${fmt(P.order[id])} pour la réserve`);
+  if(P.urgent[id])act(id,k,`${V} : ${fmt(P.order[id])} = ${fmt(P.urgent[id])} pour cuisiner + ${fmt(P.order[id]-P.urgent[id])} pour la réserve`+lim(id));
+  else if(P.order[id])act(id,k,(P.use[id]?`${V} : ${fmt(P.order[id])} pour refaire la réserve (la cuisine en utilise ${fmt(P.use[id])})`:`${V} : ${fmt(P.order[id])} pour la réserve`)+lim(id));
   else if(sur<0&&!vi)act(id,k,`Manque ${fmt(-sur)}`+np(' pour commander'));
   else if(sur>0)act(id,'xG',`Surplus : ${fmt(sur)}`);else act(id,'xOK','OK')});
  {const a=c('attente');act('attente',a?'s4':'',a?`${fmt(a)} unités mises de côté : déduites de la place disponible`:'—')}
@@ -446,6 +458,7 @@ function renderPlan(filled){
   s=`<div class="kpis"><div class="kpi"><span>Maintenant</span><b class="big">${fmt(P.now)}</b></div><div class="kpi"><span>Pic si tu prépares tout d'abord</span><b class="big" style="color:var(--${ok?'green':'red'})">${fmt(P.peak)}</b></div><div class="kpi"><span>Après cuisine et commande</span><b class="big">${fmt(P.after)}</b></div><div class="kpi"><span>Place libre à la fin</span><b class="big">${fmt(S.cap-P.after)}</b></div></div>`;
   s+=ok?`<p class="note">Même en préparant tous les intermédiaires d'un coup, le stock reste sous ${fmt(S.cap)}.</p>`
    :`<p class="alert" style="color:var(--red)">Si tu découpes et cuis tout d'abord, tu dépasses de ${fmt(P.peak-S.cap)} unités. Travaille fournée par fournée : découpe une tomate, cuis 3 riz et 4 viandes, puis fais les noodles tout de suite, et recommence.</p>`;
+  if(P.now+P.urgentTot>S.cap)s+=`<p class="alert" style="color:var(--amber)">Tout ce qu'il faut « avant de cuisiner » (${fmt(P.urgentTot)} unités) ne rentre pas d'un coup : commande-le en plusieurs fois, en cuisinant entre chaque livraison (cuisiner libère de la place).</p>`;
   s+=`<p class="note">Ordre conseillé : 1) récupère la viande et commande seulement ce qui manque pour cuisiner ; 2) cuisine et prépare la réserve ; 3) passe la commande de réserve.</p>`;
  }
  $('space').innerHTML=s;
