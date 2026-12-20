@@ -4,12 +4,13 @@ Appli de gestion du stock de Punk Noodles : quoi cuisiner, quoi commander, tout 
 
 Site : https://fred-b2.github.io/stock-punk/
 
-## Les 5 onglets
+## Les 6 onglets
 
 - **Mon stock** : tape ton stock actuel (plats prêts, intermédiaires, matières premières). Chaque ligne dit « À cuisiner », « À commander », « Surplus » ou « OK ».
 - **Niveaux** : une barre par article (en % de l'objectif), qui passe en orange puis en rouge sous les seuils choisis (en % ou en unités). Le bouton « Télécharger l'image 16:9 » crée une image PNG de l'état des stocks.
 - **Plan de cuisine et commande** : la liste de ce qu'il faut commander (dont l'urgence avant de cuisiner), les intermédiaires à préparer, les fournées à cuisiner, et la place prise pendant la cuisine.
 - **Objectifs et analyse** : le stock cible de chaque article, calculé à partir des ventes des menus et des livraisons entreprises.
+- **Historique** : un relevé par semaine, daté du dimanche (stock + ventes et livraisons des 7 derniers jours). Graphiques des ventes par semaine, de l'occupation du stock et du stock de chaque article. Un rappel s'affiche le dimanche si le relevé n'est pas fait.
 - **Réglages** : capacité, jours entre deux sessions de cuisine, marge du tampon, ventes de la période. Tout se recalcule.
 
 ## Comment les objectifs sont calculés

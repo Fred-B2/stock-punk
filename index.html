@@ -109,7 +109,7 @@ select{font:16px Inter,sans-serif;min-height:40px;padding:4px 8px;border:1px sol
 <div class="bar">
 <button class="pri" id="goPlan">Voir le plan</button>
 <button id="reset">Tout effacer</button>
-<button id="snap1">Enregistrer le relevé du jour</button>
+<button id="snap1">Enregistrer le relevé du dimanche</button>
 <span id="snapMsg1" class="note" aria-live="polite"></span>
 </div>
 <p class="lgk"><span class="xOK">OK</span><span class="xY">Petit manque</span><span class="xV">Gros manque à cuisiner</span><span class="xR">Gros manque à commander</span><span class="xG">Surplus</span></p>
@@ -146,16 +146,17 @@ select{font:16px Inter,sans-serif;min-height:40px;padding:4px 8px;border:1px sol
 
 <section id="t-hist" hidden>
 <div class="bar">
-<button class="pri" id="snap2">Enregistrer le relevé du jour</button>
+<button class="pri" id="snap2">Enregistrer le relevé du dimanche</button>
 <span id="snapMsg2" class="note" aria-live="polite"></span>
 </div>
-<p class="note">Un relevé garde la date, ton stock (onglet « Mon stock ») et les ventes et livraisons de la période (onglet « Réglages »). Un seul relevé par jour : le dernier remplace celui du matin. Les relevés restent dans ce navigateur, pense à les exporter de temps en temps.</p>
-<div id="histEmpty" class="alert" style="color:var(--blue)" hidden>Aucun relevé pour l'instant. Remplis ton stock, puis clique sur « Enregistrer le relevé du jour ». Les graphiques apparaissent dès le 2e relevé.</div>
+<div id="histRemind" class="alert" style="color:var(--amber)" hidden></div>
+<p class="note">Un relevé par semaine, daté du dimanche. Il garde ton stock (onglet « Mon stock ») et les ventes et livraisons des 7 derniers jours (onglet « Réglages »). Enregistré entre lundi et mercredi, il compte pour le dimanche qui vient de passer ; entre jeudi et samedi, pour le dimanche qui arrive. Un nouveau relevé la même semaine remplace l'ancien. Les relevés restent dans ce navigateur, pense à les exporter de temps en temps.</p>
+<div id="histEmpty" class="alert" style="color:var(--blue)" hidden>Aucun relevé pour l'instant. Chaque dimanche, remplis ton stock et les ventes des 7 derniers jours, puis clique sur « Enregistrer le relevé du dimanche ». Les graphiques apparaissent dès le 2e relevé.</div>
 <div id="histBody">
 <div class="kpis" id="histKpi"></div>
 <div class="grid2">
-<div><h2>Ventes des menus</h2><p class="note">Menus vendus par jour, en moyenne sur la période saisie dans les Réglages.</p><div class="viz" id="cMenus"></div></div>
-<div><h2>Livraisons entreprises</h2><p class="note">Unités livrées par jour, en moyenne sur la période saisie dans les Réglages.</p><div class="viz" id="cB2b"></div></div>
+<div><h2>Ventes des menus</h2><p class="note">Menus vendus sur les 7 jours précédant chaque dimanche.</p><div class="viz" id="cMenus"></div></div>
+<div><h2>Livraisons entreprises</h2><p class="note">Unités livrées sur les 7 jours précédant chaque dimanche.</p><div class="viz" id="cB2b"></div></div>
 </div>
 <h2>Occupation du stock</h2>
 <p class="note">Répartition des 21 000 unités à chaque relevé. Le trait pointillé marque la capacité.</p>
@@ -164,7 +165,7 @@ select{font:16px Inter,sans-serif;min-height:40px;padding:4px 8px;border:1px sol
 <label class="note">Article : <select id="hItem"></select></label>
 <div class="viz" id="cItem"></div>
 <h2>Tous les relevés</h2>
-<div class="scroll"><table><thead><tr><th>Date</th><th class="num">Stock total</th><th class="num">Plats prêts</th><th class="num">Matières</th><th class="num">Préparés</th><th class="num">En attente</th><th class="num">Menus vendus</th><th class="num">Livraisons</th><th></th></tr></thead><tbody id="hRows"></tbody></table></div>
+<div class="scroll"><table><thead><tr><th>Date</th><th class="num">Stock total</th><th class="num">Plats prêts</th><th class="num">Matières</th><th class="num">Préparés</th><th class="num">En attente</th><th class="num">Menus vendus (7 j)</th><th class="num">Livraisons (7 j)</th><th></th></tr></thead><tbody id="hRows"></tbody></table></div>
 </div>
 <div class="bar">
 <button id="hExport">Exporter les relevés</button>
@@ -195,7 +196,7 @@ select{font:16px Inter,sans-serif;min-height:40px;padding:4px 8px;border:1px sol
 </section>
 
 <section id="t-set" hidden class="set">
-<p class="note">Change les chiffres : tous les objectifs se recalculent. Mets à jour les ventes chaque mois.</p>
+<p class="note">Change les chiffres : tous les objectifs se recalculent. Chaque dimanche, saisis les ventes des 7 derniers jours puis enregistre le relevé dans l'onglet « Historique ».</p>
 <div class="grid2">
 <div>
 <h3>Stock</h3>
@@ -205,10 +206,10 @@ select{font:16px Inter,sans-serif;min-height:40px;padding:4px 8px;border:1px sol
 <label>Un manque est « gros » au-delà de (% de l'objectif)<input data-s="grand"></label>
 <label>Viande gardée déjà cuite (%)<input data-s="prepViande"></label>
 <label>Tomates, salade et riz gardés déjà préparés (%)<input data-s="prep"></label>
-<label>Nombre de jours couverts par les ventes saisies<input data-s="days"></label>
+<label>Nombre de jours couverts par les ventes saisies (7 pour le relevé du dimanche)<input data-s="days"></label>
 <label>Périodes prises en compte pour la moyenne<input data-s="nPer"></label>
 <label>Prudence face aux variations (%)<input data-s="prudence"></label>
-<p class="note">Saisis à droite les ventes de la période (par exemple les 7 derniers jours) et enregistre un relevé chaque semaine. L'appli fait une moyenne des dernières périodes, en donnant plus de poids aux plus récentes. Elle ajoute du stock aux articles dont les ventes varient beaucoup : à 100 %, elle ajoute un écart type ; à 0 %, elle n'en tient pas compte.</p>
+<p class="note">Saisis à droite les ventes des 7 derniers jours et enregistre un relevé chaque dimanche. L'appli fait une moyenne des dernières périodes, en donnant plus de poids aux plus récentes. Elle ajoute du stock aux articles dont les ventes varient beaucoup : à 100 %, elle ajoute un écart type ; à 0 %, elle n'en tient pas compte.</p>
 </div>
 <div>
 <h3>Menus vendus sur la période</h3>
@@ -564,15 +565,19 @@ const KH='punk-historique-v1';
 let H=(()=>{try{const v=JSON.parse(localStorage.getItem(KH));return Array.isArray(v)?v:[]}catch(e){return[]}})();
 const saveH=()=>{try{localStorage.setItem(KH,JSON.stringify(H))}catch(e){}};
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+// Dimanche du relevé : lun-mer -> dimanche passé, jeu-sam -> dimanche qui vient
+const sunday=(now=new Date())=>{const d=new Date(now.getFullYear(),now.getMonth(),now.getDate(),12),w=d.getDay();d.setDate(d.getDate()+(w===0?0:w<=3?-w:7-w));return iso(d)};
+const wk=(r,v)=>v==null?null:Math.round(v/Math.max(1,+r.days||30)*7); // ramené à 7 jours
 const dFmt=d=>{const[y,m,j]=d.split('-');return `${j}/${m}`};
 const dLong=d=>new Date(d+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
 function snapshot(msgId){
  if(!Object.keys(cur).length){$(msgId).textContent='Remplis d\'abord ton stock.';return}
- const r={d:today(),cur:{...cur},menus:{},b2b:{},days:+S.days||30};
+ const r={d:sunday(),cur:{...cur},menus:{},b2b:{},days:+S.days||30};
  MENUS.forEach(([id])=>r.menus[id]=+S[id]||0);B2B.forEach(([id])=>r.b2b[id]=+S['b2b_'+id]||0);
  const i=H.findIndex(x=>x.d===r.d);if(i>=0)H[i]=r;else H.push(r);
  H.sort((a,b)=>a.d<b.d?-1:1);saveH();
- $(msgId).textContent=`Relevé du ${dLong(r.d)} enregistré (${H.length} au total).`;renderHist();
+ $(msgId).textContent=`Relevé du dimanche ${dLong(r.d)} enregistré (${H.length} au total).`+(r.days!==7?` Attention : les ventes saisies couvrent ${r.days} jours, l'historique les ramène à 7 jours. Mets 7 dans les Réglages.`:'');renderHist();
 }
 function parts(r){
  const c=id=>+(r.cur[id]||0),sum=l=>l.reduce((a,[id])=>a+c(id),0);
@@ -619,15 +624,17 @@ function drawChart(el){
  svg.addEventListener('pointerleave',()=>{tip.hidden=true;xh.setAttribute('opacity',0)});
 }
 function renderHist(){
+ const su=sunday(),rm=$('histRemind'),done=H.some(r=>r.d===su)||su>today();
+ rm.hidden=done;if(!done)rm.textContent=su===today()?'C\'est dimanche : saisis les ventes des 7 derniers jours et enregistre le relevé de la semaine.':`Le relevé du dimanche ${dLong(su)} n'a pas été enregistré. Tu peux encore le faire jusqu'à mercredi.`;
  const ok=H.length>0;$('histEmpty').hidden=ok;$('histBody').hidden=!ok;
  if(!ok)return;
  const dates=H.map(r=>r.d),P2=H.map(parts),last=P2[P2.length-1],prev=P2[P2.length-2];
  const dl=(a,b)=>b==null?'':` <span class="note">(${a-b>=0?'+':''}${fmt(a-b)})</span>`;
- const lm=H[H.length-1],pm=H[H.length-2];const msum=r=>Object.values(r.menus).reduce((a,b)=>a+b,0),bsum=r=>Object.values(r.b2b).reduce((a,b)=>a+b,0);
- $('histKpi').innerHTML=`<div class="kpi"><span>Relevés</span><b class="big">${H.length}</b><span class="note">depuis le ${dLong(H[0].d)}</span></div><div class="kpi"><span>Stock au dernier relevé</span><b class="big">${fmt(last.tot)}</b>${dl(last.tot,prev?.tot)}</div><div class="kpi"><span>Menus vendus (période)</span><b class="big">${fmt(msum(lm))}</b>${dl(msum(lm),pm&&msum(pm))}</div><div class="kpi"><span>Livraisons (période)</span><b class="big">${fmt(bsum(lm))}</b>${dl(bsum(lm),pm&&bsum(pm))}</div>`;
+ const lm=H[H.length-1],pm=H[H.length-2];const msum=r=>wk(r,Object.values(r.menus).reduce((a,b)=>a+b,0)),bsum=r=>wk(r,Object.values(r.b2b).reduce((a,b)=>a+b,0));
+ $('histKpi').innerHTML=`<div class="kpi"><span>Relevés</span><b class="big">${H.length}</b><span class="note">depuis le ${dLong(H[0].d)}</span></div><div class="kpi"><span>Stock au dernier relevé</span><b class="big">${fmt(last.tot)}</b>${dl(last.tot,prev?.tot)}</div><div class="kpi"><span>Menus vendus (7 derniers jours)</span><b class="big">${fmt(msum(lm))}</b>${dl(msum(lm),pm&&msum(pm))}</div><div class="kpi"><span>Livraisons (7 derniers jours)</span><b class="big">${fmt(bsum(lm))}</b>${dl(bsum(lm),pm&&bsum(pm))}</div>`;
  chart($('cStock'),{dates,stack:true,ref:{val:+S.cap||21000,label:'Capacité '+fmt(S.cap)},series:[{name:'Plats prêts',c:'s1',vals:P2.map(p=>p.fin)},{name:'Préparés',c:'s2',vals:P2.map(p=>p.prep)},{name:'Matières premières',c:'s3',vals:P2.map(p=>p.mat)},{name:'Livraisons en attente',c:'s4',vals:P2.map(p=>p.att)}]});
- chart($('cMenus'),{dates,series:MENUS.map(([id,n],k)=>({name:n.replace('Menu ',''),c:'s'+(k+1),vals:H.map(r=>r.menus[id]==null?null:Math.round(r.menus[id]/(r.days||30)*10)/10)}))});
- chart($('cB2b'),{dates,series:B2B.map(([id,n],k)=>({name:n,c:'s'+(k+1),vals:H.map(r=>r.b2b[id]==null?null:Math.round(r.b2b[id]/(r.days||30)*10)/10)}))});
+ chart($('cMenus'),{dates,series:MENUS.map(([id,n],k)=>({name:n.replace('Menu ',''),c:'s'+(k+1),vals:H.map(r=>wk(r,r.menus[id]))}))});
+ chart($('cB2b'),{dates,series:B2B.map(([id,n],k)=>({name:n,c:'s'+(k+1),vals:H.map(r=>wk(r,r.b2b[id]))}))});
  const sel=$('hItem');if(!sel.options.length){sel.innerHTML=ABC([...FIN,...ACH,...INTER,...BRUT]).map(([id,n])=>`<option value="${id}">${n}</option>`).join('');sel.value='np';sel.addEventListener('change',renderItem)}
  renderItem();
  $('hRows').innerHTML=H.slice().reverse().map(r=>{const p=parts(r);return`<tr><td>${dLong(r.d)}</td><td class="num"><b>${fmt(p.tot)}</b></td><td class="num">${fmt(p.fin)}</td><td class="num">${fmt(p.mat)}</td><td class="num">${fmt(p.prep)}</td><td class="num">${fmt(p.att)}</td><td class="num">${fmt(msum(r))}</td><td class="num">${fmt(bsum(r))}</td><td><button class="del" data-d="${r.d}" aria-label="Supprimer le relevé du ${dLong(r.d)}">Supprimer</button></td></tr>`}).join('');
