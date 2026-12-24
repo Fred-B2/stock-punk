@@ -109,7 +109,7 @@ select{font:16px Inter,sans-serif;min-height:40px;padding:4px 8px;border:1px sol
 <div class="bar">
 <button class="pri" id="goPlan">Voir le plan</button>
 <button id="reset">Tout effacer</button>
-<button id="snap1">Enregistrer le relevé du dimanche</button>
+<button id="snap1">Enregistrer la semaine (ventes + stock)</button>
 <span id="snapMsg1" class="note" aria-live="polite"></span>
 </div>
 <p class="lgk"><span class="xOK">OK</span><span class="xY">Petit manque</span><span class="xV">Gros manque à cuisiner</span><span class="xR">Gros manque à commander</span><span class="xG">Surplus</span></p>
@@ -146,26 +146,36 @@ select{font:16px Inter,sans-serif;min-height:40px;padding:4px 8px;border:1px sol
 
 <section id="t-hist" hidden>
 <div class="bar">
-<button class="pri" id="snap2">Enregistrer le relevé du dimanche</button>
+<label class="note" style="display:inline-flex;gap:8px;align-items:center">Semaine du dimanche <select class="wkSel" id="wk2"></select></label>
+<button class="pri" id="snap2">Enregistrer les ventes de la semaine</button>
 <span id="snapMsg2" class="note" aria-live="polite"></span>
 </div>
 <div id="histRemind" class="alert" style="color:var(--amber)" hidden></div>
-<p class="note">Un relevé par semaine, daté du dimanche. Il garde ton stock (onglet « Mon stock ») et les ventes et livraisons des 7 derniers jours (onglet « Réglages »). Enregistré entre lundi et mercredi, il compte pour le dimanche qui vient de passer ; entre jeudi et samedi, pour le dimanche qui arrive. Un nouveau relevé la même semaine remplace l'ancien. Les relevés restent dans ce navigateur, pense à les exporter de temps en temps.</p>
-<div id="histEmpty" class="alert" style="color:var(--blue)" hidden>Aucun relevé pour l'instant. Chaque dimanche, remplis ton stock et les ventes des 7 derniers jours, puis clique sur « Enregistrer le relevé du dimanche ». Les graphiques apparaissent dès le 2e relevé.</div>
+<p class="note">Chaque dimanche, saisis dans l'onglet « Réglages » les menus vendus et les livraisons entreprises des 7 derniers jours, puis enregistre-les ici. Les objectifs de stock sont recalculés à partir des dernières semaines enregistrées. Pour une semaine oubliée, choisis son dimanche dans la liste. Ton stock du jour est ajouté au relevé s'il est rempli, mais ce n'est pas obligatoire. Les relevés restent dans ce navigateur, pense à les exporter de temps en temps.</p>
+<div id="histEmpty" class="alert" style="color:var(--blue)" hidden>Aucune semaine enregistrée pour l'instant. Saisis les ventes des 7 derniers jours dans « Réglages », puis clique sur « Enregistrer les ventes de la semaine ». Les graphiques apparaissent dès la 2e semaine.</div>
 <div id="histBody">
 <div class="kpis" id="histKpi"></div>
 <div class="grid2">
-<div><h2>Ventes des menus</h2><p class="note">Menus vendus sur les 7 jours précédant chaque dimanche.</p><div class="viz" id="cMenus"></div></div>
-<div><h2>Livraisons entreprises</h2><p class="note">Unités livrées sur les 7 jours précédant chaque dimanche.</p><div class="viz" id="cB2b"></div></div>
+<div><h2>Ventes des menus</h2><p class="note">Menus vendus chaque semaine (7 jours jusqu'au dimanche).</p><div class="viz" id="cMenus"></div></div>
+<div><h2>Livraisons entreprises</h2><p class="note">Unités livrées chaque semaine (7 jours jusqu'au dimanche).</p><div class="viz" id="cB2b"></div></div>
 </div>
-<h2>Occupation du stock</h2>
-<p class="note">Répartition des 21 000 unités à chaque relevé. Le trait pointillé marque la capacité.</p>
+<h2>Plats sortis par semaine</h2>
+<p class="note">Menus et livraisons convertis en plats (un menu Tori = 1 noodle au poulet, 1 noodle au poisson et 3 sodas, etc.). C'est ce chiffre qui fait évoluer les objectifs de stock.</p>
+<div class="viz" id="cOut"></div>
+<h2>Ce qui fait évoluer les objectifs</h2>
+<p class="note" id="hObjNote"></p>
+<div class="scroll"><table><thead><tr><th>Semaine</th><th class="num">Menus vendus</th><th class="num">Livraisons</th><th class="num">Plats sortis / jour</th><th class="num">Poids dans le calcul</th></tr></thead><tbody id="hObj"></tbody></table></div>
+<h2>Toutes les semaines</h2>
+<div class="scroll"><table><thead><tr><th>Dimanche</th><th class="num">Menus vendus (7 j)</th><th class="num">Livraisons (7 j)</th><th class="num">Plats sortis (7 j)</th><th class="num">Stock total</th><th></th></tr></thead><tbody id="hRows"></tbody></table></div>
+<div id="histStock">
+<h2>État du stock (facultatif)</h2>
+<p class="note">Seulement pour les semaines où le stock était rempli au moment d'enregistrer.</p>
+<h3>Occupation du stock</h3>
 <div class="viz" id="cStock"></div>
-<h2>Stock d'un article</h2>
+<h3>Stock d'un article</h3>
 <label class="note">Article : <select id="hItem"></select></label>
 <div class="viz" id="cItem"></div>
-<h2>Tous les relevés</h2>
-<div class="scroll"><table><thead><tr><th>Date</th><th class="num">Stock total</th><th class="num">Plats prêts</th><th class="num">Matières</th><th class="num">Préparés</th><th class="num">En attente</th><th class="num">Menus vendus (7 j)</th><th class="num">Livraisons (7 j)</th><th></th></tr></thead><tbody id="hRows"></tbody></table></div>
+</div>
 </div>
 <div class="bar">
 <button id="hExport">Exporter les relevés</button>
@@ -207,15 +217,20 @@ select{font:16px Inter,sans-serif;min-height:40px;padding:4px 8px;border:1px sol
 <label>Viande gardée déjà cuite (%)<input data-s="prepViande"></label>
 <label>Tomates, salade et riz gardés déjà préparés (%)<input data-s="prep"></label>
 <label>Nombre de jours couverts par les ventes saisies (7 pour le relevé du dimanche)<input data-s="days"></label>
-<label>Périodes prises en compte pour la moyenne<input data-s="nPer"></label>
+<label>Semaines prises en compte pour les objectifs<input data-s="nPer"></label>
 <label>Prudence face aux variations (%)<input data-s="prudence"></label>
-<p class="note">Saisis à droite les ventes des 7 derniers jours et enregistre un relevé chaque dimanche. L'appli fait une moyenne des dernières périodes, en donnant plus de poids aux plus récentes. Elle ajoute du stock aux articles dont les ventes varient beaucoup : à 100 %, elle ajoute un écart type ; à 0 %, elle n'en tient pas compte.</p>
+<p class="note">Saisis à droite les ventes des 7 derniers jours et enregistre-les chaque dimanche. Les objectifs sont calculés sur la moyenne des dernières semaines enregistrées, les plus récentes comptant davantage (avec 4 semaines : 10 %, 20 %, 30 % et 40 % pour la plus récente). Elle ajoute du stock aux articles dont les ventes varient beaucoup : à 100 %, elle ajoute un écart type ; à 0 %, elle n'en tient pas compte.</p>
 </div>
 <div>
-<h3>Menus vendus sur la période</h3>
+<h3>Menus vendus sur les 7 derniers jours</h3>
 <div id="setMenus"></div>
-<h3>Livraisons entreprises sur la période</h3>
+<h3>Livraisons entreprises sur les 7 derniers jours</h3>
 <div id="setB2b"></div>
+<div class="bar" style="margin-top:12px">
+<label class="note" style="display:inline-flex;gap:8px;align-items:center">Semaine du dimanche <select class="wkSel" id="wk3"></select></label>
+<button class="pri" id="snap3">Enregistrer les ventes de la semaine</button>
+</div>
+<p id="snapMsg3" class="note" aria-live="polite"></p>
 </div>
 </div>
 <div class="bar"><button id="defaults">Remettre les valeurs d'origine</button></div>
@@ -254,10 +269,10 @@ const $=id=>document.getElementById(id);
 let T; // résultat du calcul des objectifs
 // Périodes de ventes : celles des relevés (sans doublon) puis les Réglages actuels
 function periods(){
- const sig=r=>JSON.stringify([r.days,r.menus,r.b2b]);
+ const sig=r=>JSON.stringify([+r.days||30,MENUS.map(([id])=>+r.menus[id]||0),B2B.map(([id])=>+(r.b2b||{})[id]||0)]);
  const cur0={days:+S.days||30,menus:{},b2b:{}};MENUS.forEach(([id])=>cur0.menus[id]=+S[id]||0);B2B.forEach(([id])=>cur0.b2b[id]=+S['b2b_'+id]||0);
  const out=[];(typeof H!=='undefined'?H:[]).forEach(r=>{if(r.menus&&(!out.length||sig(out[out.length-1])!==sig(r)))out.push({days:r.days||30,menus:r.menus,b2b:r.b2b||{},d:r.d})});
- if(!out.length||sig(out[out.length-1])!==sig(cur0))out.push(cur0);
+ if(!out.some(r=>sig(r)===sig(cur0)))out.push(cur0);
  return out.slice(-Math.max(1,+S.nPer||1));
 }
 function perDay(r){
@@ -471,7 +486,7 @@ function renderObj(){
  $('objRaw').innerHTML=BRUT.map(([id,,b])=>{const tr=Object.values(TR).find(x=>x.r===id);return`<tr><td>${NAME[id]}</td><td class="num">${f1(t.rawDay[id])}</td><td class="num"><b>${fmt(t.tgt[id])}</b></td><td class="num">${tr?`${tr.i} → ${tr.o}`:(b>1?`${b} → ${b}`:'—')}</td><td>${[...(USES[id]||[])].join(', ')}</td></tr>`}).join('')+INTER.map(([id])=>{const t=TR[id];return`<tr><td>${NAME[id]} <span class="note">(préparé)</span></td><td class="num">—</td><td class="num"><b>${fmt(T.tgt[id])}</b></td><td class="num">${t.i} → ${t.o}</td><td>Réserve déjà prête (= ${fmt(T.tgt[id]/t.o*t.i)} ${NAME[t.r].toLowerCase()})</td></tr>`}).join('');
  const b2b=B2B.reduce((a,[id])=>a+t.b2bPart[id],0),tot=[...FIN,...ACH].reduce((a,[id])=>a+t.menuPart[id]+t.b2bPart[id],0)||1;
  $('insights').innerHTML=[
-  `Calcul fait sur <b>${t.nP} période${t.nP>1?'s':''}</b> de ventes${t.nP>1?', les plus récentes comptant davantage':''}. ${t.nP<2?'Enregistre un relevé chaque semaine pour que l\'appli tienne compte des variations.':''}`,
+  `Calcul fait sur <b>${t.nP} semaine${t.nP>1?'s':''}</b> de ventes${t.nP>1?', les plus récentes comptant davantage':''}. ${t.nP<2?'Enregistre les ventes chaque dimanche (onglet « Historique ») pour que les objectifs suivent l\'évolution des ventes.':''}`,
   `Sur la dernière période, les livraisons entreprises représentent <b>${Math.round(b2b/tot*100)} %</b> de tout ce qui sort (${B2B.filter(([id])=>t.b2bPart[id]).map(([id,n])=>fmt(t.b2bPart[id])+' '+n.toLowerCase()).join(', ')||'aucune'}).`,
   `Le Punk Soda (${f1(t.dem.soda)} par jour) et les Noodles au poulet (${f1(t.dem.np)} par jour) font à eux deux <b>${Math.round((t.dem.soda+t.dem.np)/t.D*100)} %</b> du stock de plats prêts.`,
   `Un plat prêt prend toujours moins de place que ses ingrédients (1 noodle au poulet = 1,67 unité de matières). Il vaut donc mieux garder le stock en plats prêts et commander les matières juste avant de cuisiner.`,
@@ -571,13 +586,23 @@ const sunday=(now=new Date())=>{const d=new Date(now.getFullYear(),now.getMonth(
 const wk=(r,v)=>v==null?null:Math.round(v/Math.max(1,+r.days||30)*7); // ramené à 7 jours
 const dFmt=d=>{const[y,m,j]=d.split('-');return `${j}/${m}`};
 const dLong=d=>new Date(d+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
-function snapshot(msgId){
- if(!Object.keys(cur).length){$(msgId).textContent='Remplis d\'abord ton stock.';return}
- const r={d:sunday(),cur:{...cur},menus:{},b2b:{},days:+S.days||30};
+function weeks(){ // les 12 derniers dimanches
+ const d=new Date(sunday()+'T12:00'),o=[];for(let k=0;k<12;k++){o.push(iso(d));d.setDate(d.getDate()-7)}return o;
+}
+function fillWeeks(){
+ document.querySelectorAll('.wkSel').forEach(sel=>{const v=sel.value;sel.innerHTML=weeks().map((d,k)=>`<option value="${d}">${dLong(d)}${k===0?' (cette semaine)':''}${H.some(r=>r.d===d)?' · déjà enregistrée':''}</option>`).join('');sel.value=v&&weeks().includes(v)?v:weeks()[0]});
+}
+function snapshot(msgId,selId){
+ const d=$(selId)?.value||sunday();
+ const r={d,cur:{},menus:{},b2b:{},days:+S.days||30};
  MENUS.forEach(([id])=>r.menus[id]=+S[id]||0);B2B.forEach(([id])=>r.b2b[id]=+S['b2b_'+id]||0);
- const i=H.findIndex(x=>x.d===r.d);if(i>=0)H[i]=r;else H.push(r);
- H.sort((a,b)=>a.d<b.d?-1:1);saveH();
- $(msgId).textContent=`Relevé du dimanche ${dLong(r.d)} enregistré (${H.length} au total).`+(r.days!==7?` Attention : les ventes saisies couvrent ${r.days} jours, l'historique les ramène à 7 jours. Mets 7 dans les Réglages.`:'');renderHist();
+ if(!Object.values(r.menus).some(Boolean)&&!Object.values(r.b2b).some(Boolean)){$(msgId).textContent='Saisis d\'abord les ventes de la semaine dans « Réglages ».';return}
+ const i=H.findIndex(x=>x.d===d),old=i>=0?H[i]:null;
+ r.cur=d===sunday()&&Object.keys(cur).length?{...cur}:(old?.cur||{});
+ if(i>=0)H[i]=r;else H.push(r);
+ H.sort((a,b)=>a.d<b.d?-1:1);saveH();refresh();renderHist();
+ const msg=`Ventes de la semaine du dimanche ${dLong(d)} ${old?'mises à jour':'enregistrées'} (${H.length} semaine${H.length>1?'s':''}). Les objectifs de stock sont recalculés sur les ${T.nP} dernière${T.nP>1?'s':''} semaine${T.nP>1?'s':''}.`+(r.days!==7?` Attention : les ventes saisies couvrent ${r.days} jours, elles sont ramenées à 7 jours. Mets 7 dans « Nombre de jours couverts ».`:'');
+ document.querySelectorAll('#snapMsg1,#snapMsg2,#snapMsg3').forEach(e=>e.textContent='');$(msgId).textContent=msg;
 }
 function parts(r){
  const c=id=>+(r.cur[id]||0),sum=l=>l.reduce((a,[id])=>a+c(id),0);
@@ -623,31 +648,42 @@ function drawChart(el){
   const tx=x(i)*r.width/W;tip.style.left=Math.min(r.width-tip.offsetWidth,Math.max(0,tx+12))+'px';tip.style.top=(el.querySelector('.lg')?.offsetHeight||0)+8+'px'});
  svg.addEventListener('pointerleave',()=>{tip.hidden=true;xh.setAttribute('opacity',0)});
 }
+const hasStock=r=>r.cur&&Object.keys(r.cur).length>0;
+const outs=r=>{const p=perDay(r);return FIN.concat(ACH).reduce((a,[id])=>a+p.o[id],0)*7};
 function renderHist(){
+ fillWeeks();
  const su=sunday(),rm=$('histRemind'),done=H.some(r=>r.d===su)||su>today();
- rm.hidden=done;if(!done)rm.textContent=su===today()?'C\'est dimanche : saisis les ventes des 7 derniers jours et enregistre le relevé de la semaine.':`Le relevé du dimanche ${dLong(su)} n'a pas été enregistré. Tu peux encore le faire jusqu'à mercredi.`;
+ rm.hidden=done;if(!done)rm.textContent=su===today()?'C\'est dimanche : saisis les ventes des 7 derniers jours dans « Réglages » et enregistre-les.':`Les ventes de la semaine du dimanche ${dLong(su)} ne sont pas enregistrées. Tu peux encore le faire jusqu'à mercredi (ou choisir ce dimanche dans la liste).`;
  const ok=H.length>0;$('histEmpty').hidden=ok;$('histBody').hidden=!ok;
  if(!ok)return;
- const dates=H.map(r=>r.d),P2=H.map(parts),last=P2[P2.length-1],prev=P2[P2.length-2];
- const dl=(a,b)=>b==null?'':` <span class="note">(${a-b>=0?'+':''}${fmt(a-b)})</span>`;
- const lm=H[H.length-1],pm=H[H.length-2];const msum=r=>wk(r,Object.values(r.menus).reduce((a,b)=>a+b,0)),bsum=r=>wk(r,Object.values(r.b2b).reduce((a,b)=>a+b,0));
- $('histKpi').innerHTML=`<div class="kpi"><span>Relevés</span><b class="big">${H.length}</b><span class="note">depuis le ${dLong(H[0].d)}</span></div><div class="kpi"><span>Stock au dernier relevé</span><b class="big">${fmt(last.tot)}</b>${dl(last.tot,prev?.tot)}</div><div class="kpi"><span>Menus vendus (7 derniers jours)</span><b class="big">${fmt(msum(lm))}</b>${dl(msum(lm),pm&&msum(pm))}</div><div class="kpi"><span>Livraisons (7 derniers jours)</span><b class="big">${fmt(bsum(lm))}</b>${dl(bsum(lm),pm&&bsum(pm))}</div>`;
- chart($('cStock'),{dates,stack:true,ref:{val:+S.cap||21000,label:'Capacité '+fmt(S.cap)},series:[{name:'Plats prêts',c:'s1',vals:P2.map(p=>p.fin)},{name:'Préparés',c:'s2',vals:P2.map(p=>p.prep)},{name:'Matières premières',c:'s3',vals:P2.map(p=>p.mat)},{name:'Livraisons en attente',c:'s4',vals:P2.map(p=>p.att)}]});
+ const dates=H.map(r=>r.d);
+ const dl=(a,b)=>b==null?'':` <span class="note">(${a-b>=0?'+':''}${fmt(a-b)} vs semaine d'avant)</span>`;
+ const lm=H[H.length-1],pm=H[H.length-2];const msum=r=>wk(r,Object.values(r.menus).reduce((a,b)=>a+(+b||0),0)),bsum=r=>wk(r,Object.values(r.b2b||{}).reduce((a,b)=>a+(+b||0),0));
+ $('histKpi').innerHTML=`<div class="kpi"><span>Semaines enregistrées</span><b class="big">${H.length}</b><span class="note">depuis le ${dLong(H[0].d)}</span></div><div class="kpi"><span>Menus vendus (semaine du ${dFmt(lm.d)})</span><b class="big">${fmt(msum(lm))}</b>${dl(msum(lm),pm&&msum(pm))}</div><div class="kpi"><span>Livraisons (semaine du ${dFmt(lm.d)})</span><b class="big">${fmt(bsum(lm))}</b>${dl(bsum(lm),pm&&bsum(pm))}</div><div class="kpi"><span>Plats sortis / jour (objectifs)</span><b class="big">${fmt(Math.round(T.D))}</b><span class="note">moyenne sur ${T.nP} semaine${T.nP>1?'s':''}</span></div>`;
  chart($('cMenus'),{dates,series:MENUS.map(([id,n],k)=>({name:n.replace('Menu ',''),c:'s'+(k+1),vals:H.map(r=>wk(r,r.menus[id]))}))});
- chart($('cB2b'),{dates,series:B2B.map(([id,n],k)=>({name:n,c:'s'+(k+1),vals:H.map(r=>wk(r,r.b2b[id]))}))});
- const sel=$('hItem');if(!sel.options.length){sel.innerHTML=ABC([...FIN,...ACH,...INTER,...BRUT]).map(([id,n])=>`<option value="${id}">${n}</option>`).join('');sel.value='np';sel.addEventListener('change',renderItem)}
- renderItem();
- $('hRows').innerHTML=H.slice().reverse().map(r=>{const p=parts(r);return`<tr><td>${dLong(r.d)}</td><td class="num"><b>${fmt(p.tot)}</b></td><td class="num">${fmt(p.fin)}</td><td class="num">${fmt(p.mat)}</td><td class="num">${fmt(p.prep)}</td><td class="num">${fmt(p.att)}</td><td class="num">${fmt(msum(r))}</td><td class="num">${fmt(bsum(r))}</td><td><button class="del" data-d="${r.d}" aria-label="Supprimer le relevé du ${dLong(r.d)}">Supprimer</button></td></tr>`}).join('');
- document.querySelectorAll('#hRows .del').forEach(b=>b.addEventListener('click',()=>{H=H.filter(r=>r.d!==b.dataset.d);saveH();renderHist()}));
+ chart($('cB2b'),{dates,series:B2B.map(([id,n],k)=>({name:n,c:'s'+(k+1),vals:H.map(r=>wk(r,(r.b2b||{})[id]))}))});
+ chart($('cOut'),{dates,series:FIN.map(([id,n],k)=>({name:n.replace('Noodles ','N. '),c:'s'+(k+1),vals:H.map(r=>Math.round(perDay(r).o[id]*7))}))});
+ // semaines utilisées pour les objectifs
+ const per=periods(),n=per.length,ws=n*(n+1)/2,cur0=!per[n-1].d;
+ $('hObjNote').innerHTML=`Les objectifs de stock (onglet « Objectifs et analyse ») utilisent les <b>${n} dernière${n>1?'s':''} semaine${n>1?'s':''}</b> ci-dessous : une moyenne où les semaines récentes comptent davantage, plus une marge pour les plats dont les ventes varient beaucoup (réglage « Prudence »). Pour changer le nombre de semaines, va dans « Réglages ».${cur0?' La dernière ligne correspond aux chiffres actuellement saisis dans « Réglages », pas encore enregistrés.':''}`;
+ $('hObj').innerHTML=per.map((r,i)=>`<tr><td>${r.d?dLong(r.d):'<i>Saisie en cours (non enregistrée)</i>'}</td><td class="num">${fmt(msum(r))}</td><td class="num">${fmt(bsum(r))}</td><td class="num">${fmt(Math.round(outs(r)/7))}</td><td class="num">${Math.round((i+1)/ws*100)} %</td></tr>`).reverse().join('');
+ $('hRows').innerHTML=H.slice().reverse().map(r=>`<tr><td>${dLong(r.d)}</td><td class="num"><b>${fmt(msum(r))}</b></td><td class="num">${fmt(bsum(r))}</td><td class="num">${fmt(Math.round(outs(r)))}</td><td class="num">${hasStock(r)?fmt(parts(r).tot):'—'}</td><td><button class="del" data-d="${r.d}" aria-label="Supprimer la semaine du ${dLong(r.d)}">Supprimer</button></td></tr>`).join('');
+ document.querySelectorAll('#hRows .del').forEach(b=>b.addEventListener('click',()=>{H=H.filter(r=>r.d!==b.dataset.d);saveH();refresh();renderHist()}));
+ const HS=H.filter(hasStock);$('histStock').hidden=!HS.length;
+ if(HS.length){const P2=HS.map(parts);
+  chart($('cStock'),{dates:HS.map(r=>r.d),stack:true,ref:{val:+S.cap||21000,label:'Capacité '+fmt(S.cap)},series:[{name:'Plats prêts',c:'s1',vals:P2.map(p=>p.fin)},{name:'Préparés',c:'s2',vals:P2.map(p=>p.prep)},{name:'Matières premières',c:'s3',vals:P2.map(p=>p.mat)},{name:'Livraisons en attente',c:'s4',vals:P2.map(p=>p.att)}]});
+  const sel=$('hItem');if(!sel.options.length){sel.innerHTML=ABC([...FIN,...ACH,...INTER,...BRUT]).map(([id,n])=>`<option value="${id}">${n}</option>`).join('');sel.value='np';sel.addEventListener('change',renderItem)}
+  renderItem();}
 }
 function renderItem(){
- const id=$('hItem').value;
- chart($('cItem'),{dates:H.map(r=>r.d),series:[{name:NAME[id],c:'s1',vals:H.map(r=>+(r.cur[id]||0))},{name:'Objectif actuel',c:'s2',dash:true,vals:H.map(()=>T.tgt[id])}]});
+ const id=$('hItem').value,HS=H.filter(hasStock);
+ chart($('cItem'),{dates:HS.map(r=>r.d),series:[{name:NAME[id],c:'s1',vals:HS.map(r=>+(r.cur[id]||0))},{name:'Objectif actuel',c:'s2',dash:true,vals:HS.map(()=>T.tgt[id])}]});
 }
 $('snap1').addEventListener('click',()=>snapshot('snapMsg1'));
-$('snap2').addEventListener('click',()=>snapshot('snapMsg2'));
+$('snap2').addEventListener('click',()=>snapshot('snapMsg2','wk2'));
+$('snap3').addEventListener('click',()=>snapshot('snapMsg3','wk3'));
 $('hExport').addEventListener('click',()=>{const a=document.createElement('a');a.download=`releves-punk-${today()}.json`;a.href=URL.createObjectURL(new Blob([JSON.stringify(H)],{type:'application/json'}));document.body.appendChild(a);a.click();a.remove();$('hMsg').textContent='Fichier exporté.'});
-$('hImport').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const v=JSON.parse(await f.text());if(!Array.isArray(v))throw 0;const byD={};[...H,...v.filter(r=>r&&typeof r.d==='string'&&r.cur)].forEach(r=>byD[r.d]=r);H=Object.values(byD).sort((a,b)=>a.d<b.d?-1:1);saveH();renderHist();$('hMsg').textContent=`${v.length} relevé(s) importé(s).`}catch(_){$('hMsg').textContent='Fichier illisible.'}e.target.value=''});
+$('hImport').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const v=JSON.parse(await f.text());if(!Array.isArray(v))throw 0;const byD={};[...H,...v.filter(r=>r&&typeof r.d==='string'&&(r.menus||r.cur)).map(r=>({cur:{},menus:{},b2b:{},days:30,...r}))].forEach(r=>byD[r.d]=r);H=Object.values(byD).sort((a,b)=>a.d<b.d?-1:1);saveH();refresh();renderHist();$('hMsg').textContent=`${v.length} relevé(s) importé(s).`}catch(_){$('hMsg').textContent='Fichier illisible.'}e.target.value=''});
 document.querySelector('[data-t=hist]').addEventListener('click',()=>setTimeout(renderHist,0));
 rowsHTML();setHTML();refresh();renderHist();
 }
